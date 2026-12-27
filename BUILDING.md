@@ -11,6 +11,27 @@ to build.
 For normal use of the published firmware, building is not required. See
 [GETTING_STARTED.md](GETTING_STARTED.md) to flash and use the released image.
 
+## IOsonata 0.14 integration baseline (Core 6.3 development)
+
+The `specs_6.3_dev` firmware uses the installed IOsonata and TaktOS
+libraries as sibling repositories, not vendored submodules. The checked
+IOsonata main revision on December 27, 2026 is
+`8622ad08206574a17ba0f47751fe78eea19da711`.
+Check out this revision of `IOsonata/IOsonata` (or an explicitly validated
+later one) and rebuild the Nordic IOsonata MCU libraries in their matching
+Release and Debug configurations before building HciController.
+
+This IOsonata revision contains the 0.14 Nordic power/clock changes,
+the restored nRF52 USB controller baseline, and the nRF54L GRTC MPSL
+wake-time fix. HciController keeps its own MPSL/SDC target lifecycle;
+the nRF54LM20 startup uses the same GRTC WAKETIME/TIMEOUT sequence.
+
+The commit records the reviewed source baseline only. It does not update
+the user's local IOsonata checkout, nrfxlib, or TaktOS installations, and
+does not constitute a successful three-target rebuild. Recheck the managed
+builds for nRF52840, nRF5340_Net, and nRF54LM20 against matching libraries
+and then rerun the hardware release suite and the nRF54LM20 CS tests.
+
 ## 1. Install IOcomposer
 
 Use the IOcomposer installer for the host platform.
