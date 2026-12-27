@@ -271,6 +271,7 @@ HCI_SDC_VS_FIXED_HANDLER(HciSdcVsEnablePeriodicAdvEventCounterReports,
 
 #undef HCI_SDC_VS_FIXED_HANDLER
 
+#if !defined(HCI_SDC_NRFXLIB_34)
 static HciCmdResult_t HciSdcVsDtmCommand(void *,
                                          const uint8_t *pParams,
                                          size_t ParamLen,
@@ -350,6 +351,8 @@ static HciCmdResult_t HciSdcVsDtmCommand(void *,
     };
     return result;
 }
+
+#endif /* !HCI_SDC_NRFXLIB_34 */
 
 #if HCI_CONTROLLER_TARGET_CORE_VERSION >= HCI_CORE_VERSION_6_2
 static HciCmdResult_t HciSdcLeFrameSpaceUpdate(void *,
@@ -481,11 +484,13 @@ static const HciCmdEntry_t s_HciSdcCompatCommands[] = {
      8U,
      HCI_CMD_RESPONSE_COMPLETE,
      HciSdcCompatReadSupportedStates},
+#if !defined(HCI_SDC_NRFXLIB_34)
     {SDC_HCI_OPCODE_CMD_VS_DTM_COMMAND,
      HCI_CMD_VARIABLE_PARAM_LEN,
      0U,
      HCI_CMD_RESPONSE_COMPLETE,
      HciSdcVsDtmCommand},
+#endif
     {SDC_HCI_OPCODE_CMD_VS_CONN_EVENT_EXTEND,
      (uint16_t)sizeof(sdc_hci_cmd_vs_conn_event_extend_t),
      0U,
@@ -592,7 +597,9 @@ static bool HciSdcSupplementalOpcode(uint16_t Opcode)
         case HCI_SDC_COMPAT_OPCODE_READ_CONN_ACCEPT_TIMEOUT:
         case HCI_SDC_COMPAT_OPCODE_WRITE_CONN_ACCEPT_TIMEOUT:
         case HCI_SDC_COMPAT_OPCODE_LE_READ_SUPPORTED_STATES:
+#if !defined(HCI_SDC_NRFXLIB_34)
         case SDC_HCI_OPCODE_CMD_VS_DTM_COMMAND:
+#endif
         case SDC_HCI_OPCODE_CMD_VS_CONN_EVENT_EXTEND:
         case SDC_HCI_OPCODE_CMD_VS_EVENT_LENGTH_SET:
         case SDC_HCI_OPCODE_CMD_VS_PERIODIC_ADV_EVENT_LENGTH_SET:

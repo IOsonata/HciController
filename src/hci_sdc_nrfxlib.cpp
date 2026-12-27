@@ -1103,11 +1103,9 @@ static HciCmdResult_t HciSdcCmdLeTransmitterTestV4(void *,
 
 
 /*
- * The standalone VS transmitter carrier test command was deprecated and dropped
- * from the SoftDevice Controller library. It now lives under the unified VS DTM
- * command with the transmitter carrier test sub-opcode. The host still sends the
- * legacy two byte parameters (tx_channel, tx_power_level); map them onto the new
- * command so the wire format the host uses is unchanged.
+ * nRF52840 is pinned to nrfxlib 3.4, whose SDC provides the standalone
+ * transmitter carrier test call. Later SDC versions instead use the unified
+ * VS DTM command. The HCI 0xFD23 packet stays the same on both paths.
  */
 static HciCmdResult_t HciSdcCmdVsTransmitterCarrierTest(void *,
                                                         const uint8_t *pParams,
@@ -1118,6 +1116,9 @@ static HciCmdResult_t HciSdcCmdVsTransmitterCarrierTest(void *,
     sdc_hci_cmd_vs_transmitter_carrier_test_t params;
     memcpy(&params, pParams, sizeof(params));
 
+#if defined(HCI_SDC_NRFXLIB_34)
+    return HciSdcComplete(sdc_hci_cmd_vs_transmitter_carrier_test(&params), 0U);
+#else
     sdc_hci_cmd_vs_dtm_command_t cmd;
     cmd.command_parameters.transmitter_carrier_test.header.sub_opcode =
         SDC_HCI_VS_DTM_COMMAND_OPCODE_TRANSMITTER_CARRIER_TEST;
@@ -1129,6 +1130,7 @@ static HciCmdResult_t HciSdcCmdVsTransmitterCarrierTest(void *,
     uint8_t retLen = 0;
 
     return HciSdcComplete(sdc_hci_cmd_vs_dtm_command(&cmd, retBuf, &retLen), 0U);
+#endif
 }
 
 /* Read RSSI of the most recently received connection packet

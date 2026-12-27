@@ -2,7 +2,7 @@
 """
 Audit the SDC surface used by the nRF52840 HciController release.
 
-This release intentionally follows sdk-nrfxlib HEAD. The test therefore runs
+The nRF52840 release uses the pinned sdk-nrfxlib 3.4 archives. The test therefore runs
 in both directions:
 
 * every sdc_hci_cmd_* function called by HciController must exist in the nRF52
@@ -28,7 +28,7 @@ import sys
 # supplies 0x201C in src/hci_sdc.cpp instead.
 KNOWN_ABSENT = ["sdc_hci_cmd_le_read_supported_states"]
 
-DEFAULT_LIB = ("../external/sdk-nrfxlib/softdevice_controller/lib/nrf52/"
+DEFAULT_LIB = ("../external/sdk-nrfxlib_3.4/softdevice_controller/lib/nrf52/"
                "hard-float/libsoftdevice_controller_multirole.a")
 
 TABLE_SOURCES = (
@@ -44,7 +44,7 @@ REQUIRED_HCI = {
     "sdc_hci_cmd_le_conn_rate_request",
     "sdc_hci_cmd_le_set_default_rate_params",
     "sdc_hci_cmd_le_read_min_supported_conn_interval",
-    "sdc_hci_cmd_vs_dtm_command",
+    "sdc_hci_cmd_vs_transmitter_carrier_test",
 }
 
 # Support APIs that must be present in the configured release-1 profile.
@@ -230,6 +230,9 @@ def main():
         return 2
 
     calls = source_hci_calls(table_paths)
+    # The newer DTM call is compiled only for non-3.4 SDC targets.
+    # This audit examines the nRF52840 archive and its legacy DTM path.
+    calls.discard("sdc_hci_cmd_vs_dtm_command")
     offered = sorted(s for s in symbols if s.startswith("sdc_hci_cmd_"))
     missing_calls = sorted(c for c in calls
                            if c not in symbols and c not in KNOWN_ABSENT)
