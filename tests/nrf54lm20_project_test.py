@@ -52,13 +52,13 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
                       "TaktOS_M33", "ARM/cm33/ioc/",
                       "IOsonata_nRF54LM20B", "nrf54lm/hard-float",
                       "softdevice_controller_multirole",
-                      "gcc_nrf54lm20a_xxaa.ld",
+                      "gcc_nrf54lm20b_xxaa.ld",
                       "nRF54LM20B/lib/include"):
             with self.subTest(token=token):
                 self.assertIn(token, content)
         for forbidden in ("TaktOS_M4", "ARM/cm4/", "nRF52840",
                           "nrf52840", "S145", "nrf52/hard-float",
-                          "Release_MBR"):
+                          "Release_MBR", "IOsonata_nRF54LM20A", "nRF54LM20A/lib/"):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, content)
 
@@ -75,6 +75,10 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
                 self.assertEqual(selected.count("NRF_APPLICATION"), 2)
                 self.assertEqual(selected.count("NRF54LM20B_XXAA"), 2)
                 self.assertEqual(selected.count("NRFXLIB_SDC"), 2)
+                self.assertEqual(selected.count("HCI_SDC_CS_COUNT=1U"), 2)
+                libs = config.findall(".//option[@valueType='libs']/listOptionValue")
+                self.assertEqual(sum(item.get("value") == "IOsonata_nRF54LM20B"
+                                     for item in libs), 2)
 
     def test_debug_release_linker_script_selection(self):
         root = ET.parse(CPROJECT).getroot()
@@ -90,7 +94,7 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
             with self.subTest(config=config.get("id")):
                 self.assertEqual(len(scripts), 2)
                 self.assertTrue(all(
-                    script == "../../../../IOsonata/ARM/Nordic/nRF54/ldscript/gcc_nrf54lm20a_xxaa.ld"
+                    script == "../../../../IOsonata/ARM/Nordic/nRF54/ldscript/gcc_nrf54lm20b_xxaa.ld"
                     for script in scripts
                 ))
 

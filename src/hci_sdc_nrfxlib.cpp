@@ -380,6 +380,28 @@ static HciCmdResult_t HciSdcCmdReadSupportedCommands(void *,
     supported.params.hci_le_iso_test_end = 1U;
     supported.params.hci_le_read_iso_link_quality = 1U;
 
+#if defined(HCI_SDC_CS_COUNT) && HCI_SDC_CS_COUNT > 0U
+	/* The LM20 feature table and its command bits are enabled together. */
+	supported.params.hci_le_cs_read_remote_fae_table = 1U;
+	supported.params.hci_le_cs_write_cached_remote_fae_table = 1U;
+	supported.params.hci_le_cs_create_config = 1U;
+	supported.params.hci_le_cs_remove_config = 1U;
+	supported.params.hci_le_cs_read_local_supported_capabilities = 1U;
+	supported.params.hci_le_cs_read_remote_supported_capabilities = 1U;
+	supported.params.hci_le_cs_write_cached_remote_supported_capabilities = 1U;
+	supported.params.hci_le_cs_test = 1U;
+	supported.params.hci_le_cs_test_end = 1U;
+	supported.params.hci_le_cs_security_enable = 1U;
+	supported.params.hci_le_cs_set_default_settings = 1U;
+	supported.params.hci_le_cs_set_channel_classification = 1U;
+	supported.params.hci_le_cs_set_procedure_parameters = 1U;
+	supported.params.hci_le_cs_procedure_enable = 1U;
+	supported.params.hci_le_cs_read_local_supported_capabilities_v2 = 1U;
+	supported.params.hci_le_cs_write_cached_remote_supported_capabilities_v2 = 1U;
+	supported.params.hci_le_cs_set_security_requirements = 1U;
+	supported.params.hci_le_cs_set_default_security_requirements = 1U;
+#endif
+
     memcpy(pReturn, supported.raw, sizeof(supported.raw));
     return HciSdcComplete(HCI_STATUS_SUCCESS, sizeof(supported.raw));
 }
@@ -2015,16 +2037,10 @@ static uint8_t HciSdcAdvCommandGuard(void *, uint16_t Opcode)
     return HCI_STATUS_SUCCESS;
 }
 
-/*
- * Rows of a feature whose SDC calls exist in some libraries only. The file
- * that owns the feature overrides this, see hci_sdc_feat_cs.cpp.
- */
-extern "C" __attribute__((weak))
-const HciCmdEntry_t *HciSdcFeatCsCommands(size_t *pCount)
-{
-    *pCount = 0U;
-    return nullptr;
-}
+#if defined(HCI_SDC_CS_COUNT) && HCI_SDC_CS_COUNT > 0U
+/* A nonzero pool requires the feature object at link time. */
+extern "C" const HciCmdEntry_t *HciSdcFeatCsCommands(size_t *pCount);
+#endif
 
 bool HciSdcNrfxlibInit(HciSdc_t *pSdc,
                        uint8_t *pCommandEvent,
@@ -2045,8 +2061,9 @@ bool HciSdcNrfxlibInit(HciSdc_t *pSdc,
     /* Reset legacy/extended advertising command-family selection. */
     HciSdcNrfxlibResetAdvCommandType();
     pSdc->Commands.Guard = HciSdcAdvCommandGuard;
-    pSdc->Commands.pExtEntries =
-        HciSdcFeatCsCommands(&pSdc->Commands.ExtEntryCount);
+#if defined(HCI_SDC_CS_COUNT) && HCI_SDC_CS_COUNT > 0U
+	pSdc->Commands.pExtEntries = HciSdcFeatCsCommands(&pSdc->Commands.ExtEntryCount);
+#endif
 
     return true;
 }

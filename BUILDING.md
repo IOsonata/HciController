@@ -118,7 +118,7 @@ For the **Nordic DK**, explicitly set
 defaults to `UDG_NRF54LM20`. Keep `NRF54LM20B_XXAA`,
 `NRF_APPLICATION`, and `NRFXLIB_SDC` defined in both the C and
 C++ compiler options. The project uses
-`gcc_nrf54lm20a_xxaa.ld`. Additional MBR/DFU configurations
+`gcc_nrf54lm20b_xxaa.ld`. Additional MBR/DFU configurations
 may be introduced later, once the DFU approach and memory layout are defined.
 
 Hardware validation performed on October 16, 2026: a DK and a

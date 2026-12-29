@@ -143,8 +143,6 @@ SDC_INCLUDE := $(wildcard $(NRFXLIB_DIR)/softdevice_controller/include)
 SDC_NRF52_DEFINES := -DNRF52840_XXAA -DHCI_SDC_NRFXLIB_34
 SDC_MULTIROLE_LIB := $(NRFXLIB_DIR)/softdevice_controller/lib/nrf52/hard-float/libsoftdevice_controller_multirole.a
 
-ifneq ($(strip $(SDC_INCLUDE)),)
-SDC_TARGET := $(BUILD_DIR)/hci_sdc_dispatch_test
 SDC_SOURCES := $(UNIT)/hci_sdc_dispatch_test.cpp \
                $(SRC)/hci_sdc_nrfxlib.cpp \
                $(SRC)/hci_sdc.cpp \
@@ -152,6 +150,9 @@ SDC_SOURCES := $(UNIT)/hci_sdc_dispatch_test.cpp \
                $(SRC)/hci_cmd_dispatch.cpp \
                $(STUBS)/sdclink/sdc_stub.cpp \
                $(STUBS)/sdclink/sdc_stub_page2.cpp
+
+ifneq ($(strip $(SDC_INCLUDE)),)
+SDC_TARGET := $(BUILD_DIR)/hci_sdc_dispatch_test
 TARGETS += $(SDC_TARGET)
 
 # Focused real-header regressions for command shapes the table-wide dispatch
@@ -174,6 +175,15 @@ TARGETS += $(SDC_CRITICAL_TARGET)
 # firmware sources: the header and the real sdc.h are the whole subject.
 RESOURCES_TARGET := $(BUILD_DIR)/hci_sdc_resources_test
 TARGETS += $(RESOURCES_TARGET)
+endif
+
+# The LM20 uses the current SDC headers alongside the pinned nRF52 SDK.
+NRFXLIB_LM20_DIR ?= $(ROOT)/../external/sdk-nrfxlib
+LM20_INCLUDE := $(wildcard $(NRFXLIB_LM20_DIR)/softdevice_controller/include)
+ifneq ($(strip $(LM20_INCLUDE)),)
+LM20_TARGET := $(BUILD_DIR)/hci_sdc_lm20_test
+LM20_SOURCES := $(SDC_SOURCES) $(SRC)/hci_sdc_feat_cs.cpp $(STUBS)/sdclink/sdc_stub_cs.cpp
+TARGETS += $(LM20_TARGET)
 endif
 
 .PHONY: all run clean check-root check-project check-boards \
@@ -253,6 +263,14 @@ $(BUILD_DIR)/logport/%.o: $(SRC)/%.cpp $(HEADERS) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) $(MOCK_INCLUDES) $(MOCK_DEFINES) -DHCI_TRACE=1 -DHCI_USB_SOCKET=1 \
 	  $(CXXFLAGS) -c $< -o $@
+
+ifneq ($(strip $(LM20_INCLUDE)),)
+$(LM20_TARGET): $(LM20_SOURCES) $(HEADERS) | check-root
+	@mkdir -p $(dir $@)
+	$(CXX) -I$(STUBS)/sdclink -I$(STUBS) -I$(LM20_INCLUDE) -I$(ROOT)/include \
+	  -I$(IOSONATA_ROOT)/include -DNRF54LM20B_XXAA -DHCI_SDC_CS_COUNT=1U \
+	  -DHCI_TRACE=0 $(CXXFLAGS) $(LM20_SOURCES) -o $@
+endif
 
 ifneq ($(strip $(SDC_INCLUDE)),)
 $(SDC_TARGET): $(SDC_SOURCES) | check-root
@@ -387,6 +405,7 @@ run: all check-target-integrations check-project check-boards check-usb-desc che
 	@test -n "$(strip $(SDC_INCLUDE))" || \
 	  echo "Skipped hci_sdc_dispatch_test, hci_sdc_critical_dispatch_test and \
 hci_sdc_resources_test, set NRFXLIB_DIR to a sdk-nrfxlib checkout."
+	@test -n "$(strip $(LM20_INCLUDE))" || echo "Skipped LM20 dispatch test, set NRFXLIB_LM20_DIR to the current sdk-nrfxlib checkout."
 
 print-config:
 	@echo "ROOT=$(ROOT)"

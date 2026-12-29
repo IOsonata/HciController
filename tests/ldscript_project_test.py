@@ -21,8 +21,8 @@ EXPECTED = {
         "Release": "nRF53/gcc_nrf5340_xxaa_network.ld",
     },
     "nRF54LM20": {
-        "Debug": "nRF54/gcc_nrf54lm20a_xxaa.ld",
-        "Release": "nRF54/gcc_nrf54lm20a_xxaa.ld",
+        "Debug": "nRF54/gcc_nrf54lm20b_xxaa.ld",
+        "Release": "nRF54/gcc_nrf54lm20b_xxaa.ld",
     },
 }
 

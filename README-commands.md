@@ -39,7 +39,8 @@ The nRF52840 test Makefile defaults to the pinned sibling
 path:
 
 ```sh
-make -C tests run NRFXLIB_DIR=/absolute/path/to/sdk-nrfxlib_3.4
+make -C tests run NRFXLIB_DIR=/absolute/path/to/sdk-nrfxlib_3.4 \
+    NRFXLIB_LM20_DIR=/absolute/path/to/sdk-nrfxlib
 ```
 
 A release run is incomplete if the real-header SDC tests are skipped.
@@ -94,8 +95,14 @@ mask ranges. The v2 extensions must not be advertised unless the selected
 SDC library actually supports the extended command/event facilities. Core
 version reporting alone is not evidence of those capabilities.
 
-Channel Sounding on nRF54LM20 is separately linked, and its v2 capabilities
-and over-the-air operation still require target-specific validation.
+The nRF54LM20 project links the Channel Sounding command table when
+`HCI_SDC_CS_COUNT` is nonzero. All 18 commands fit in the original 64-octet
+bitmap, including the v2 capability commands at octet 49, bits 2 and 3.
+The nRF52840 and nRF5340 network core leave all 18 bits clear.
+
+The LM20 host test checks command routing, responses, Inline PCT Transfer
+settings and PHY-specific RTT fields against the current SDC headers.
+Two-controller over-the-air validation is deferred.
 
 ## Supported Commands bitmap
 
