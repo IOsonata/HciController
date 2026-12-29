@@ -41,10 +41,10 @@
 static UART s_HciUart;
 static const IOPinCfg_t s_HciUartPins[] = UART_PINS;
 
-static int HciHostUartEvent(UARTDev_t * const, UART_EVT EvtId, uint8_t *, int BufferLen)
+static int HciHostUartEvent(DevIntrf_t * const, DEVINTRF_EVT EvtId, uint8_t *, int BufferLen)
 {
-    if (EvtId == UART_EVT_RXDATA || EvtId == UART_EVT_RXTIMEOUT ||
-        EvtId == UART_EVT_TXREADY)
+    if (EvtId == DEVINTRF_EVT_RX_DATA || EvtId == DEVINTRF_EVT_RX_TIMEOUT ||
+        EvtId == DEVINTRF_EVT_TX_READY)
     {
         HciAppWake();
     }
@@ -64,7 +64,7 @@ bool HciHostUartInit(HciApp_t *pApp)
     cfg.FlowControl = UART_FLOWCTRL;
     cfg.bIntMode = true;
     cfg.IntPrio = HCI_UART_IRQ_PRIORITY;
-    cfg.EvtCallback = HciHostUartEvent;
+    cfg.EvtCB = HciHostUartEvent;
     cfg.bFifoBlocking = true;
     cfg.RxMemSize = sizeof(pApp->HostRxFifoMem);
     cfg.pRxMem = pApp->HostRxFifoMem;
