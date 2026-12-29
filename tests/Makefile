@@ -45,6 +45,11 @@ CFIFO_OBJ := $(BUILD_DIR)/iosonata/cfifo.o
 CXXFLAGS ?= -std=gnu++23 -O0 -g3 -Wall -Wextra -Werror -Wshadow -Wundef
 CFLAGS ?= -std=gnu17 -O0 -g3 -Wall -Wextra -Werror -Wshadow -Wundef
 
+# IOsonata DeviceIntrfWrite still uses a GNU C++ variable-length array.
+# Keep -Werror for HciController but allow this known extension in host
+# targets which compile the unchanged IOsonata device_intrf.cpp.
+IOSONATA_VLA_FLAGS := -Wno-error=vla
+
 # stubs/sdc holds the fake sdc.h. It comes first so it wins over a real
 # nrfxlib checkout that may also be on the path, and it is left out of the
 # dispatch test, which wants the real headers.
@@ -209,7 +214,7 @@ $(BUILD_DIR)/%_test: $(UNIT)/%_test.cpp $$($$*_SRC) $(COMMON_SRC) $(HEADERS) \
 $(HCI_TRACE_TARGET): $(HCI_TRACE_SOURCES) $(HEADERS) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(IOSONATA_ROOT)/include -I$(STUBS) -I$(IOSONATA) -I$(ROOT)/include \
-	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) \
+	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(IOSONATA_VLA_FLAGS) \
 	  $(filter %.cpp %.o,$^) -o $@
 
 $(BUILD_DIR)/ipc/cfifo.o: $(IOSONATA_ROOT)/src/cfifo.c $(IOSONATA_ROOT)/include/cfifo.h \
@@ -223,7 +228,7 @@ $(IPC_TARGET): $(IPC_SOURCES) $(HEADERS) $(IOSONATA_ROOT)/include/ipc/ipc_intrf.
 	$(CXX) -I$(IOSONATA_ROOT)/include -I$(ROOT)/include -I$(STUBS)/nrfficr \
 	  -I$(STUBS)/sdc -I$(STUBS) \
 	  -I$(IOSONATA_ROOT)/tests/dfu/hostport \
-	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) \
+	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(IOSONATA_VLA_FLAGS) \
 	  $(filter %.cpp %.o,$^) -o $@
 
 $(BUILD_DIR)/iosonata/%.o: $(IOSONATA)/%.c $(wildcard $(IOSONATA)/*.h) \
