@@ -9,11 +9,11 @@ The target uses IOsonata, TaktOS, and Nordic nrfxlib SoftDevice Controller
 
 Open `nRF54LM20/ioc/.project` in IOcomposer and build the `Debug` or
 `Release` configuration. Use the nRF54LM20 application linker script
-`gcc_nrf54lm20b_xxaa.ld`, the `IOsonata_nRF54LM20B` and
+`gcc_nrf54lm20a_xxaa.ld`, the `IOsonata_nRF54LM20A` and
 `TaktOS_M33` libraries, and the compatible nrfxlib nRF54LM
 hard-float multirole SDC/MPSL archives.
 
-The build uses `NRF54LM20B_XXAA`, `NRF_APPLICATION`, and
+The build uses `NRF54LM20A_XXAA`, `NRF_APPLICATION`, and
 `NRFXLIB_SDC`. No separate SoftDevice firmware is linked. Board selection
 is independent of the Debug/Release configuration; the default board is
 `UDG_NRF54LM20`. Specify `BOARD=NORDIC_DK_NRF54LM20` for the Nordic DK.

@@ -268,7 +268,7 @@ ifneq ($(strip $(LM20_INCLUDE)),)
 $(LM20_TARGET): $(LM20_SOURCES) $(HEADERS) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(STUBS)/sdclink -I$(STUBS) -I$(LM20_INCLUDE) -I$(ROOT)/include \
-	  -I$(IOSONATA_ROOT)/include -DNRF54LM20B_XXAA -DHCI_SDC_CS_COUNT=1U \
+	  -I$(IOSONATA_ROOT)/include -DNRF54LM20A_XXAA -DHCI_SDC_CS_COUNT=1U \
 	  -DHCI_TRACE=0 $(CXXFLAGS) $(LM20_SOURCES) -o $@
 endif
 

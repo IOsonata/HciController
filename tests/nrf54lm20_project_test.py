@@ -48,17 +48,18 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
             ".//cconfiguration/storageModule[@moduleId='org.eclipse.cdt.core.settings']")}
         self.assertEqual(configs, {"Debug", "Release"})
         content = CPROJECT.read_text()
-        for token in ("NRF54LM20B_XXAA", "NRF_APPLICATION", "NRFXLIB_SDC", "cortex-m33",
+        for token in ("NRF54LM20A_XXAA", "NRF_APPLICATION", "NRFXLIB_SDC", "cortex-m33",
                       "TaktOS_M33", "ARM/cm33/ioc/",
-                      "IOsonata_nRF54LM20B", "nrf54lm/hard-float",
+                      "IOsonata_nRF54LM20A", "nrf54lm/hard-float",
                       "softdevice_controller_multirole",
-                      "gcc_nrf54lm20b_xxaa.ld",
-                      "nRF54LM20B/lib/include"):
+                      "gcc_nrf54lm20a_xxaa.ld",
+                      "nRF54LM20A/lib/include"):
             with self.subTest(token=token):
                 self.assertIn(token, content)
         for forbidden in ("TaktOS_M4", "ARM/cm4/", "nRF52840",
                           "nrf52840", "S145", "nrf52/hard-float",
-                          "Release_MBR", "IOsonata_nRF54LM20A", "nRF54LM20A/lib/"):
+                          "Release_MBR", "NRF54LM20B_XXAA", "IOsonata_nRF54LM20B",
+                          "nRF54LM20B/lib/"):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, content)
 
@@ -73,11 +74,11 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
             selected = [item.get("value") for item in defines]
             with self.subTest(config=config.get("id")):
                 self.assertEqual(selected.count("NRF_APPLICATION"), 2)
-                self.assertEqual(selected.count("NRF54LM20B_XXAA"), 2)
+                self.assertEqual(selected.count("NRF54LM20A_XXAA"), 2)
                 self.assertEqual(selected.count("NRFXLIB_SDC"), 2)
                 self.assertEqual(selected.count("HCI_SDC_CS_COUNT=1U"), 2)
                 libs = config.findall(".//option[@valueType='libs']/listOptionValue")
-                self.assertEqual(sum(item.get("value") == "IOsonata_nRF54LM20B"
+                self.assertEqual(sum(item.get("value") == "IOsonata_nRF54LM20A"
                                      for item in libs), 2)
 
     def test_debug_release_linker_script_selection(self):
@@ -94,7 +95,7 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
             with self.subTest(config=config.get("id")):
                 self.assertEqual(len(scripts), 2)
                 self.assertTrue(all(
-                    script == "../../../../IOsonata/ARM/Nordic/nRF54/ldscript/gcc_nrf54lm20b_xxaa.ld"
+                    script == "../../../../IOsonata/ARM/Nordic/nRF54/ldscript/gcc_nrf54lm20a_xxaa.ld"
                     for script in scripts
                 ))
 
@@ -194,7 +195,7 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
                       "void HciTargetStop(", "void HciTargetProcessMpsl("):
             with self.subTest(token=token):
                 self.assertIn(token, source)
-        self.assertIn("NRF54LM20B_XXAA", startup)
+        self.assertIn("NRF54LM20A_XXAA", startup)
         for token in ("NRF_GRTC->TASKS_START", "SWI00_IRQHandler",
                       "RADIO_0_IRQHandler", "GRTC_3_IRQHandler",
                       "TIMER10_IRQHandler", "CLOCK_POWER_IRQHandler",
