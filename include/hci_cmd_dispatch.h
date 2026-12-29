@@ -108,7 +108,7 @@ typedef uint8_t (*HciCmdGuard_t)(void *pContext, uint16_t Opcode);
 #define HCI_CMD_GENERIC_IN_MAX  80U
 #define HCI_CMD_GENERIC_OUT_MAX 252U
 
-typedef struct {
+typedef struct HciCmdEntry {
     uint16_t Opcode;
     uint16_t ParamLen;
     uint16_t ReturnLen;
