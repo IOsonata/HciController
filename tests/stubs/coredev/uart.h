@@ -30,7 +30,7 @@ typedef enum {
     UART_PARITY_EVEN = 1,
     UART_PARITY_MARK = 2,
     UART_PARITY_SPACE = 3,
-    UART_PARITY_NONE = 4,
+    UART_PARITY_NONE = -1,
 } UART_PARITY;
 
 typedef enum {
@@ -50,13 +50,6 @@ typedef enum {
     UART_DUPLEX_HALF,
 } UART_DUPLEX;
 
-typedef enum {
-    UART_EVT_RXTIMEOUT,
-    UART_EVT_RXDATA,
-    UART_EVT_TXREADY,
-    UART_EVT_LINESTATE,
-} UART_EVT;
-
 #define UART_NB_PINS 8
 
 #define UARTPIN_RX_IDX  0
@@ -65,11 +58,6 @@ typedef enum {
 #define UARTPIN_RTS_IDX 3
 
 typedef struct __Uart_Dev UARTDev_t;
-
-typedef int (*UARTEvtHandler_t)(UARTDev_t *const pDev,
-                                UART_EVT EvtId,
-                                uint8_t *pBuffer,
-                                int BufferLen);
 
 typedef struct {
     int DevNo;
@@ -82,7 +70,7 @@ typedef struct {
     UART_FLWCTRL FlowControl;
     bool bIntMode;
     int IntPrio;
-    UARTEvtHandler_t EvtCallback;
+    DevIntrfEvtHandler_t EvtCB;
     bool bFifoBlocking;
     int RxMemSize;
     uint8_t *pRxMem;
@@ -110,7 +98,6 @@ struct __Uart_Dev {
     bool bIrDAFixPulse;
     int IrDAPulseDiv;
     DevIntrf_t DevIntrf;
-    UARTEvtHandler_t EvtCallback;
     void *pObj;
     hCFifo_t hRxFifo;
     hCFifo_t hTxFifo;
@@ -154,6 +141,9 @@ public:
     bool Init(const UARTCfg_t &cfg) { return UARTInit(&vDevData, &cfg); }
     operator DevIntrf_t *() { return &vDevData.DevIntrf; }
     int Rx(uint8_t *, int) { return 0; }
+    int Tx(uint8_t *, uint32_t) { return 0; }
+    uint32_t Rate(uint32_t rate) { vDevData.Rate = (int)rate; return rate; }
+    uint32_t Rate() { return (uint32_t)vDevData.Rate; }
     void Disable() {}
 private:
     UARTDev_t vDevData;
