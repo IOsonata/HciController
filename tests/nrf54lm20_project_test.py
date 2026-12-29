@@ -50,10 +50,10 @@ class Nrf54lm20ProjectTest(unittest.TestCase):
         content = CPROJECT.read_text()
         for token in ("NRF54LM20B_XXAA", "NRF_APPLICATION", "NRFXLIB_SDC", "cortex-m33",
                       "TaktOS_M33", "ARM/cm33/ioc/",
-                      "IOsonata_nRF54LM20x", "nrf54lm/hard-float",
+                      "IOsonata_nRF54LM20B", "nrf54lm/hard-float",
                       "softdevice_controller_multirole",
                       "gcc_nrf54lm20a_xxaa.ld",
-                      "nRF54LM20x/lib/include"):
+                      "nRF54LM20B/lib/include"):
             with self.subTest(token=token):
                 self.assertIn(token, content)
         for forbidden in ("TaktOS_M4", "ARM/cm4/", "nRF52840",
