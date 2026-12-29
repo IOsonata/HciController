@@ -49,7 +49,7 @@ bool UARTInit(UARTDev_t * const pDev, const UARTCfg_t *pCfg)
     }
 
     pDev->Rate = pCfg->Rate;
-    pDev->EvtCallback = pCfg->EvtCallback;
+    pDev->DevIntrf.EvtCB = pCfg->EvtCB;
     return true;
 }
 
