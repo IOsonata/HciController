@@ -109,7 +109,7 @@ flash/linker layout.
 ## nRF54LM20A DK (validated native USB HCI)
 
 Open `HciController/nRF54LM20/ioc` in IOcomposer and use the
-matching IOsonata nRF54LM20x library built with SDC support.
+matching IOsonata nRF54LM20B library built with SDC support.
 HciController uses SDC exclusively and provides only `Debug` and
 `Release` configurations; neither configuration name takes an `_SDC`
 suffix. A separate SoftDevice build is not supported.
