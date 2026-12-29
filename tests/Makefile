@@ -133,8 +133,9 @@ OBJECTS := $(patsubst $(SRC)/%.cpp,$(BUILD_DIR)/trace/%.o,$(COMPILE_SRC)) \
 # The dispatch test compiles the real command table against the real
 # SoftDevice Controller headers, with only the SDC entry points stubbed. It is
 # built when those headers can be found and skipped otherwise.
-NRFXLIB_DIR ?= $(ROOT)/../external/sdk-nrfxlib
+NRFXLIB_DIR ?= $(ROOT)/../external/sdk-nrfxlib_3.4
 SDC_INCLUDE := $(wildcard $(NRFXLIB_DIR)/softdevice_controller/include)
+SDC_NRF52_DEFINES := -DNRF52840_XXAA -DHCI_SDC_NRFXLIB_34
 SDC_MULTIROLE_LIB := $(NRFXLIB_DIR)/softdevice_controller/lib/nrf52/hard-float/libsoftdevice_controller_multirole.a
 
 ifneq ($(strip $(SDC_INCLUDE)),)
@@ -253,13 +254,13 @@ $(SDC_TARGET): $(SDC_SOURCES) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(STUBS)/sdclink -I$(STUBS) -I$(SDC_INCLUDE) -I$(ROOT)/include \
 	  -I$(IOSONATA_ROOT)/include \
-	  -DNRF52840_XXAA -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_SOURCES) -o $@
+	  $(SDC_NRF52_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_SOURCES) -o $@
 
 $(SDC_CRITICAL_TARGET): $(SDC_CRITICAL_SOURCES) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(STUBS)/sdclink -I$(STUBS) -I$(SDC_INCLUDE) -I$(ROOT)/include \
 	  -I$(IOSONATA_ROOT)/include \
-	  -DNRF52840_XXAA -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_CRITICAL_SOURCES) -o $@
+	  $(SDC_NRF52_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_CRITICAL_SOURCES) -o $@
 
 # No stubs/sdc on the path, so the real sdc.h is the one that answers.
 $(RESOURCES_TARGET): $(UNIT)/hci_sdc_resources_test.cpp \
@@ -268,7 +269,7 @@ $(RESOURCES_TARGET): $(UNIT)/hci_sdc_resources_test.cpp \
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(STUBS) -I$(SDC_INCLUDE) -I$(ROOT)/include \
 	  -I$(IOSONATA_ROOT)/include \
-	  -DNRF52840_XXAA -DHCI_TRACE=0 $(CXXFLAGS) \
+	  $(SDC_NRF52_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) \
 	  $(UNIT)/hci_sdc_resources_test.cpp -o $@
 endif
 
@@ -307,7 +308,7 @@ check-commands:
 
 # The dispatch table is compiled against the real headers above. This checks
 # the other half: every sdc_hci_cmd_* function it calls must still exist in the
-# nRF52 multirole archive from the sdk-nrfxlib HEAD this build uses.
+# nRF52 multirole archive from the pinned sdk-nrfxlib 3.4 release.
 check-sdc-symbols:
 	@command -v $(PYTHON) >/dev/null 2>&1 || { \
 	  echo "[TEST] sdc_symbols.py skipped, no $(PYTHON)"; exit 0; }

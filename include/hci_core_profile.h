@@ -29,9 +29,12 @@
  * Intervals features. The SDC link layer itself is at Core 6.3 (LL version
  * 0x11), so the product-facing HCI/LMP version is Core 6.3.
  *
- * The Core 6.3 features are Channel Sounding only (Inline PCT Transfer,
- * PHY-specific RTT accuracy). sdk-nrfxlib has Channel Sounding for nRF54L and
- * not for nRF52 or nRF53, so only the nRF54LM20 project links
+ * Core 6.3 also introduces Running Out of Bits (versioned Supported
+ * Commands and LE Event Mask commands). The extended forms are conditional
+ * on the command/event bits a controller implements. The nRF52840 SDC 3.4
+ * profile does not expose the extended ranges. Channel Sounding enhancements
+ * (Inline PCT Transfer and PHY-specific RTT accuracy) are available only
+ * on targets with SDC support, so only nRF54LM20 links
  * hci_sdc_feat_cs.cpp. The version is only ever lowered to this value, never
  * raised: an older SDC keeps reporting its own version.
  *

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the nRF52840 + SDC HEAD profile drives every exposed opcode.
+"""Check that the nRF52840 + pinned SDC 3.4 profile drives every exposed opcode.
 
 The controller has three command sources:
 
@@ -324,7 +324,7 @@ def main(argv):
     elif os.environ.get("NRFXLIB_DIR"):
         nrfxlib = os.environ["NRFXLIB_DIR"]
     else:
-        guess = os.path.join(root, "..", "external", "sdk-nrfxlib")
+        guess = os.path.join(root, "..", "external", "sdk-nrfxlib_3.4")
         if os.path.isdir(guess):
             nrfxlib = guess
 

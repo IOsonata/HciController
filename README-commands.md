@@ -34,12 +34,12 @@ Run the release form of the check with the real nrfxlib tree available:
 make -C tests run
 ```
 
-The test Makefile defaults to the sibling
-`$(ROOT)/../external/sdk-nrfxlib`. If nrfxlib is elsewhere, pass an absolute
+The nRF52840 test Makefile defaults to the pinned sibling
+`$(ROOT)/../external/sdk-nrfxlib_3.4`, matching its SDC headers and archives. If nrfxlib is elsewhere, pass an absolute
 path:
 
 ```sh
-make -C tests run NRFXLIB_DIR=/absolute/path/to/sdk-nrfxlib
+make -C tests run NRFXLIB_DIR=/absolute/path/to/sdk-nrfxlib_3.4
 ```
 
 A release run is incomplete if the real-header SDC tests are skipped.
@@ -79,6 +79,23 @@ profile and safe probe payloads from the base catalog plus supplemental and
 local rows. That assembled profile is what release testing executes against
 hardware. There is no second command-profile implementation under the test
 tree.
+
+## Bluetooth Core 6.3 Running Out of Bits
+
+Core 6.3 introduces versioned commands for a 251-octet Supported Commands
+bitmap and a 255-octet LE Event Mask. Those v2 commands are conditional:
+a Controller is required to implement the supported-commands v2 command
+when it supports command bits beyond the original 64 octets, and the LE
+event-mask v2 command when it supports LE event bits beyond the original
+8 octets. The original commands retain their existing sizes.
+
+HciController's nRF52840 SDC 3.4 profile uses the legacy command and event
+mask ranges. The v2 extensions must not be advertised unless the selected
+SDC library actually supports the extended command/event facilities. Core
+version reporting alone is not evidence of those capabilities.
+
+Channel Sounding on nRF54LM20 is separately linked, and its v2 capabilities
+and over-the-air operation still require target-specific validation.
 
 ## Supported Commands bitmap
 
@@ -229,7 +246,7 @@ contains the entry point.
 Run:
 
 ```sh
-python3 tests/sdc_symbols.py ../external/sdk-nrfxlib/softdevice_controller/lib/nrf52/hard-float/libsoftdevice_controller_multirole.a
+python3 tests/sdc_symbols.py ../external/sdk-nrfxlib_3.4/softdevice_controller/lib/nrf52/hard-float/libsoftdevice_controller_multirole.a
 ```
 
 The symbol check reports missing functions named by the release dispatch table.
