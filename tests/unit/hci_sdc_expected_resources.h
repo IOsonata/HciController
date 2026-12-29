@@ -32,8 +32,8 @@
 #ifndef HCI_SDC_EXPECTED_RESOURCES_H
 #define HCI_SDC_EXPECTED_RESOURCES_H
 
-#define EXPECT_PERIPHERAL_LINK 6119
-#define EXPECT_CENTRAL_LINK    6039
+#define EXPECT_PERIPHERAL_LINK 6167
+#define EXPECT_CENTRAL_LINK    6047
 #define EXPECT_ADV_SET          961
 #define EXPECT_SCAN_BUFFERS    1688
 #define EXPECT_ACCEPT_LIST       68
@@ -51,10 +51,10 @@
  * hci_sdc_resources.h.
  */
 #define EXPECT_PERIODIC_ADV_SET   753   /* each, at 255 octets of data */
-#define EXPECT_PERIODIC_SYNC     1786   /* each, four rx buffers, with responses */
+#define EXPECT_PERIODIC_SYNC     1798   /* each, four rx buffers, with responses */
 #define EXPECT_PERIODIC_ADV_LIST   64   /* eight entries */
 #define EXPECT_SYNC_TRANSFER     2515   /* eighteen links */
-#define EXPECT_PERIODIC_ADV_RSP  1739   /* each, three tx and two rx buffers */
+#define EXPECT_PERIODIC_ADV_RSP  2021   /* each, three tx and two rx buffers */
 
 /* Isochronous channels, per term so a failure names which one moved. */
 #define EXPECT_ISO_CIG           339
@@ -67,9 +67,13 @@
 #define EXPECT_ISO_TX_SDU       1196
 #define EXPECT_ISO_TOTAL       17084
 
-/* Core 6.0 is 148802. FSU + SCI add 1236 + 948 for the Core 6.2 profile. */
-#define EXPECT_REQUIRED_6_0   148802
-#define EXPECT_REQUIRED_6_2   150986
+/*
+ * Figures of the pinned sdk-nrfxlib 3.4 SDC, the one the nRF52840 release
+ * links. Core 6.0 is 149892. FSU + SCI add 1236 + 948 for the Core 6.2
+ * profile.
+ */
+#define EXPECT_REQUIRED_6_0   149892
+#define EXPECT_REQUIRED_6_2   152076
 #define EXPECT_REQUIRED       EXPECT_REQUIRED_6_2
 
 #endif

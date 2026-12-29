@@ -97,12 +97,10 @@ _CORE_62 = (
 # controller but were not routed by the older generated table. Values that are
 # retained across HCI Reset are written back to Nordic's documented defaults so
 # the broad probe does not leave the controller in a different configuration.
-# DTM uses Test End only; the carrier-start subcommand is deliberately not part
-# of an unattended probe.
+# The unified VS DTM Command (0xFC1F) is not probed: the nRF52840 release is
+# pinned to the nrfxlib 3.4 SDC, which does not have it, so that firmware
+# answers Unknown HCI Command. Its carrier test is 0xFD23 in the catalog.
 _SDC_VS = (
-    Command(0xFC1F, "VS DTM Command: Test End", COMPLETE, b"\x00",
-            expect=(STATUS_COMMAND_DISALLOWED,),
-            note="safe DTM subcommand; never starts an RF carrier"),
     Command(0xFD03, "VS Connection Event Extend", COMPLETE, b"\x00",
             note="disable/default state"),
     Command(0xFD05, "VS Event Length Set", COMPLETE,

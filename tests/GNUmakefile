@@ -100,6 +100,9 @@ TARGETS += $(BUILD_DIR)/hci_usb_test \
 # The I-SYST vendor commands over the IOsonata software engines and
 # micro-ecc, the same code the targets link from the IOsonata library.
 UECC_OBJ := $(BUILD_DIR)/uECC.o
+# crypto_softsha256.cpp sends SHA-1 requests to crypto_softsha1.cpp, which
+# sits on the C core in isha1.c.
+ISHA1_OBJ := $(BUILD_DIR)/isha1.o
 UECC_DEFINES := -DuECC_ENABLE_VLI_API -DuECC_SUPPORTS_secp256r1=1 \
                 -DuECC_SUPPORT_COMPRESSED_POINT=0 -DuECC_OPTIMIZATION_LEVEL=2
 hci_vendor_SRC := $(SRC)/hci_vendor.cpp $(SRC)/hci_vendor_crypto.cpp \
@@ -111,11 +114,13 @@ hci_vendor_SRC := $(SRC)/hci_vendor.cpp $(SRC)/hci_vendor_crypto.cpp \
                   $(IOSONATA_ROOT)/src/crypto/crypto_aes_soft.cpp \
                   $(IOSONATA_ROOT)/src/crypto/crypto_aes_modes.cpp \
                   $(IOSONATA_ROOT)/src/crypto/crypto_softrng.cpp \
+                  $(IOSONATA_ROOT)/src/crypto/crypto_softsha1.cpp \
                   $(IOSONATA_ROOT)/src/crypto/crypto_softsha256.cpp \
                   $(IOSONATA_ROOT)/src/crypto/crypto_uecc.cpp \
                   $(IOSONATA_ROOT)/src/crypto/crypto_p256.cpp \
                   $(IOSONATA_ROOT)/src/device.cpp \
-                  $(UECC_OBJ)
+                  $(UECC_OBJ) \
+                  $(ISHA1_OBJ)
 $(BUILD_DIR)/hci_vendor_test: MOCK_INCLUDES += -I$(IOSONATA_ROOT)/micro-ecc $(UECC_DEFINES)
 $(BUILD_DIR)/hci_vendor_test: CXXFLAGS += -Wno-error=undef
 TESTS += hci_vendor
@@ -124,6 +129,11 @@ TARGETS += $(BUILD_DIR)/hci_vendor_test
 $(UECC_OBJ): $(IOSONATA_ROOT)/micro-ecc/uECC.c | check-root
 	@mkdir -p $(dir $@)
 	$(CC) -I$(IOSONATA_ROOT)/micro-ecc $(UECC_DEFINES) -std=gnu17 -O2 -g -c $< -o $@
+
+$(ISHA1_OBJ): $(IOSONATA_ROOT)/src/isha1.c $(IOSONATA_ROOT)/include/isha1.h \
+              | check-root
+	@mkdir -p $(dir $@)
+	$(CC) -I$(IOSONATA_ROOT)/include $(CFLAGS) -c $< -o $@
 
 $(USB_DESC_OBJ): $(SRC)/usb_descriptors.c $(ROOT)/include/hci_usb.h \
                  $(IOSONATA_ROOT)/include/bluetooth/bt_hci_usb.h | check-root
@@ -171,11 +181,17 @@ check-mode-policy:
 	@echo "[TEST] mode_policy.py"
 	@$(PYTHON) $(THIS_DIR)/mode_policy.py $(ROOT)
 
+# These two import the serial transport, so they need pyserial. One shell
+# command each: an "exit 0" on a recipe line of its own ends only that line.
 check-cis-retry:
-	@command -v $(PYTHON) >/dev/null 2>&1 || { \
-	  echo "[TEST] hci_cis_pair_retry_test.py skipped, no $(PYTHON)"; exit 0; }
-	@echo "[TEST] hci_cis_pair_retry_test.py"
-	@$(PYTHON) $(THIS_DIR)/harness/hcicontroller/hci_cis_pair_retry_test.py
+	@if ! command -v $(PYTHON) >/dev/null 2>&1; then \
+	  echo "[TEST] hci_cis_pair_retry_test.py skipped, no $(PYTHON)"; \
+	elif ! $(PYTHON) -c "import serial" >/dev/null 2>&1; then \
+	  echo "[TEST] hci_cis_pair_retry_test.py skipped, no pyserial package"; \
+	else \
+	  echo "[TEST] hci_cis_pair_retry_test.py"; \
+	  $(PYTHON) $(THIS_DIR)/harness/hcicontroller/hci_cis_pair_retry_test.py; \
+	fi
 
 all: $(BUILD_DIR)/hci_usb_test \
      $(BUILD_DIR)/hci_controller_invalid_host_test \
@@ -187,7 +203,11 @@ run: check-hci-transport check-python-api check-native-usb-review \
 
 .PHONY: check-core54
 check-core54:
-	@$(PYTHON) $(THIS_DIR)/harness/hcicontroller/hci_core_conditions_test.py
-	@$(PYTHON) $(THIS_DIR)/harness/hcicontroller/core54_features_test.py
+	@if ! $(PYTHON) -c "import serial" >/dev/null 2>&1; then \
+	  echo "[TEST] core 5.4 harness tests skipped, no pyserial package"; \
+	else \
+	  $(PYTHON) $(THIS_DIR)/harness/hcicontroller/hci_core_conditions_test.py && \
+	  $(PYTHON) $(THIS_DIR)/harness/hcicontroller/core54_features_test.py; \
+	fi
 
 run: check-core54

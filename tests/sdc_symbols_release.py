@@ -164,7 +164,42 @@ def archive_symbols(path):
     return set(n.decode("ascii", "replace") for n in names if n)
 
 
+PINNED_SDC_MACRO = "HCI_SDC_NRFXLIB_34"
+
+
+def select_pinned_sdc(text):
+    """Keep the lines the nRF52840 build compiles with HCI_SDC_NRFXLIB_34 set.
+
+    Only the blocks that test that one macro are resolved. Every other
+    conditional is left as it is, lines included.
+    """
+    test = re.compile(r"^\s*#\s*if\s+(!?)\s*defined\s*\(\s*%s\s*\)\s*$"
+                      % PINNED_SDC_MACRO)
+    out = []
+    # One entry per open #if: None for a conditional that is not ours,
+    # otherwise whether the current branch is compiled.
+    stack = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        match = test.match(re.sub(r"/\*.*?\*/", "", line))
+        if match:
+            stack.append(match.group(1) != "!")
+            continue
+        if re.match(r"#\s*if", stripped):
+            stack.append(None)
+        elif re.match(r"#\s*else\b", stripped) and stack and stack[-1] is not None:
+            stack[-1] = not stack[-1]
+            continue
+        elif re.match(r"#\s*endif\b", stripped) and stack:
+            if stack.pop() is not None:
+                continue
+        if all(state is not False for state in stack):
+            out.append(line)
+    return "\n".join(out)
+
+
 def strip_noise(text):
+    text = select_pinned_sdc(text)
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
     text = re.sub(r"//[^\n]*", " ", text)
     text = re.sub(r"^\s*#\s*include[^\n]*", " ", text, flags=re.M)
@@ -229,10 +264,9 @@ def main():
         print(error)
         return 2
 
+    # source_hci_calls() reads the sources as the nRF52840 build compiles
+    # them, so the unified DTM call of later SDC versions is not in the set.
     calls = source_hci_calls(table_paths)
-    # The newer DTM call is compiled only for non-3.4 SDC targets.
-    # This audit examines the nRF52840 archive and its legacy DTM path.
-    calls.discard("sdc_hci_cmd_vs_dtm_command")
     offered = sorted(s for s in symbols if s.startswith("sdc_hci_cmd_"))
     missing_calls = sorted(c for c in calls
                            if c not in symbols and c not in KNOWN_ABSENT)

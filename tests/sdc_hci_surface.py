@@ -29,14 +29,6 @@ from sdc_symbols_release import (
 # the command. Keep each exclusion tied to its actual configuration or hardware
 # limitation so a future nrfxlib update can re-evaluate it.
 HCI_CLASSIFIED_NOT_ROUTED = {
-    # Decision-Based Advertising Filtering is opt-in through
-    # sdc_support_decision_adv()/sdc_support_decision_scan(). The release
-    # profile does not enable these features or provision the scanner decision
-    # instruction pool, so the associated HCI commands are not exposed.
-    "sdc_hci_cmd_le_set_decision_data":
-        "decision-based advertising filtering is not enabled by this release",
-    "sdc_hci_cmd_le_set_decision_instructions":
-        "decision-based scan filtering and its instruction pool are not enabled by this release",
     # Nordic exposes these only with LE Flushable ACL Data support. That feature
     # is experimental and this release intentionally does not call
     # sdc_support_flushable_acl_data(), so the commands are not advertised.
@@ -68,16 +60,6 @@ HCI_CLASSIFIED_NOT_ROUTED = {
     "sdc_hci_cmd_le_set_connless_cte_transmit_params":
         "nRF52840 has no Direction Finding radio support; connectionless CTE transmit parameters are unusable",
 
-    # Channel Classification is experimental in sdk-nrfxlib HEAD (DRGN-27485)
-    # and this release does not call sdc_support_channel_classification_central()
-    # or sdc_support_channel_classification_peripheral(), so the controller does
-    # not advertise these commands.
-    "sdc_hci_cmd_cb_read_afh_channel_assessment_mode":
-        "Channel Classification is experimental and not enabled by this release",
-    "sdc_hci_cmd_cb_write_afh_channel_assessment_mode":
-        "Channel Classification is experimental and not enabled by this release",
-    "sdc_hci_cmd_vs_channel_reporting_enable":
-        "vendor-specific central-only Channel Classification reporting; experimental and not enabled by this release",
 }
 
 

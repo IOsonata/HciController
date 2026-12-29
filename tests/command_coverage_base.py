@@ -19,6 +19,8 @@ import os
 import re
 import sys
 
+from sdc_symbols_release import select_pinned_sdc
+
 
 def repo_root():
     d = os.path.abspath(os.path.dirname(__file__))
@@ -212,7 +214,8 @@ def opcode_values(nrfxlib, root):
 
 
 def dispatch_names(path, declaration, name_pattern):
-    text = read_text(path)
+    # The tables are read the way the nRF52840 build compiles them.
+    text = select_pinned_sdc(read_text(path))
     start = text.find(declaration)
     if start < 0:
         raise SystemExit("dispatch table not found in %s" % path)

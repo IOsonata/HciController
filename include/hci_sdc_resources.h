@@ -44,9 +44,9 @@ extern "C" {
  * Defaults may be overridden by a target memory profile; the pool follows.
  * The costs on an nRF52840 with a 251 octet payload and ten packets each way,
  * from the
- * current sdk-nrfxlib:
+ * pinned sdk-nrfxlib 3.4:
  *
- *   peripheral link  6119 octets      central link  6039 octets
+ *   peripheral link  6167 octets      central link  6047 octets
  *   advertising set   961 octets      scan buffers  1688 for four
  *   accept list        68 for eight   channel survey  40
  *   power control     2227 for eighteen links
@@ -55,9 +55,9 @@ extern "C" {
  *   frame space update 1236 for eighteen links
  *   shorter intervals  948 for eighteen links
  *   parallel scan and initiate  384
- *   periodic adv set  753 each  periodic sync 1786 each with responses
+ *   periodic adv set  753 each  periodic sync 1798 each with responses
  *   periodic adv list   8 each  sync transfer 2515 for eighteen links
- *   periodic set with responses 1739 each
+ *   periodic set with responses 2021 each
  *
  * The product profile needs up to sixteen simultaneous peripheral-role links
  * and two simultaneous central-role links. That is eighteen connection
@@ -115,7 +115,7 @@ extern "C" {
  * address in the host. The controller defaults that list to zero entries, so
  * a host reading the size would otherwise be told it does not work.
  *
- * The syncs are the expensive part, 1786 each with responses enabled, and the
+ * The syncs are the expensive part, 1798 each with responses enabled, and the
  * first numbers to bring down if the pool has to shrink.
  */
 #ifndef HCI_SDC_PERIODIC_ADV_COUNT

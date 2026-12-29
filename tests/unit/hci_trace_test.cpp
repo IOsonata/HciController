@@ -71,7 +71,14 @@ int main(void)
     SinkInit(&sink);
     HciTraceSetSink(&sink, 0U);
 
+    /*
+     * IOsonata 0.14 SysLogFlush submits one record per call. The next record
+     * goes out on the following call, which the firmware makes from its poll
+     * loop.
+     */
     assert(s_TxCalls == 0);
+    assert(HciTraceFlush() > 0);
+    assert(s_TxCalls == 1);
     assert(HciTraceFlush() > 0);
     assert(s_TxCalls == 2);
 

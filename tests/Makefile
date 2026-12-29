@@ -336,13 +336,17 @@ check-smp:
 	@echo "[TEST] smp_vectors.py"
 	@$(PYTHON) $(THIS_DIR)/smp_vectors.py
 
+# One shell command: an "exit 0" on a recipe line of its own ends only that
+# line, and the next line would run the test anyway.
 check-smp-lesc:
-	@command -v $(PYTHON) >/dev/null 2>&1 || { \
-	  echo "[TEST] smp_lesc_vectors.py skipped, no $(PYTHON)"; exit 0; }
-	@$(PYTHON) -c "import cryptography" >/dev/null 2>&1 || { \
-	  echo "[TEST] smp_lesc_vectors.py skipped, no cryptography package"; exit 0; }
-	@echo "[TEST] smp_lesc_vectors.py"
-	@$(PYTHON) $(THIS_DIR)/smp_lesc_vectors.py
+	@if ! command -v $(PYTHON) >/dev/null 2>&1; then \
+	  echo "[TEST] smp_lesc_vectors.py skipped, no $(PYTHON)"; \
+	elif ! $(PYTHON) -c "import cryptography" >/dev/null 2>&1; then \
+	  echo "[TEST] smp_lesc_vectors.py skipped, no cryptography package"; \
+	else \
+	  echo "[TEST] smp_lesc_vectors.py"; \
+	  $(PYTHON) $(THIS_DIR)/smp_lesc_vectors.py; \
+	fi
 
 # The real board.h is compiled by the target build and by nothing else, so
 # every pin number in it has only ever been checked by an ARM build for one
