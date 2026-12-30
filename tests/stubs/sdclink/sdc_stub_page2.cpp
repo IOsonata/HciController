@@ -252,35 +252,3 @@ SDC_STUB_VS_NO_RETURN(sdc_hci_cmd_vs_enable_periodic_adv_event_counter_reports,
 
 #undef SDC_STUB_VS_NO_RETURN
 
-uint8_t sdc_hci_cmd_vs_dtm_command(
-    const sdc_hci_cmd_vs_dtm_command_t *pParams,
-    void *pReturn,
-    uint8_t *pReturnLen)
-{
-    g_SdcStub.LastCall = "sdc_hci_cmd_vs_dtm_command";
-    g_SdcStub.Calls++;
-
-    if (pReturnLen != NULL)
-    {
-        *pReturnLen = 0U;
-    }
-
-    if (pParams != NULL &&
-        pParams->command_parameters.header.sub_opcode ==
-            SDC_HCI_VS_DTM_COMMAND_OPCODE_TEST_END)
-    {
-        if (pReturn != NULL)
-        {
-            memset(pReturn, 0x5A,
-                   sizeof(sdc_hci_cmd_vs_dtm_test_end_return_t));
-        }
-        if (pReturnLen != NULL)
-        {
-            *pReturnLen =
-                (uint8_t)sizeof(sdc_hci_cmd_vs_dtm_test_end_return_t);
-        }
-    }
-
-    return g_SdcStub.NextStatus;
-}
-

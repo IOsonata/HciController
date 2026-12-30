@@ -318,6 +318,98 @@ static void ExpectRejectedLen(const char *label, uint16_t opcode,
            label, expected, expectedReturn);
 }
 
+/* Wire positions from Core Vol 4 Part E, independent of SDC bitfield names. */
+static void CheckChannelSounding(void)
+{
+	static const struct
+	{
+		uint16_t Opcode;
+		uint8_t Octet;
+		uint8_t Bit;
+		uint8_t Length;
+		uint8_t Event;
+		uint8_t ReturnLength;
+		const char *pName;
+	} commands[] = {
+		{0x2089, 20, 5, 0, EVENT_COMMAND_COMPLETE, 28, "sdc_hci_cmd_le_cs_read_local_supported_capabilities"},
+		{0x208a, 20, 6, 2, EVENT_COMMAND_STATUS, 0, "sdc_hci_cmd_le_cs_read_remote_supported_capabilities"},
+		{0x208b, 20, 7, 30, EVENT_COMMAND_COMPLETE, 2, "sdc_hci_cmd_le_cs_write_cached_remote_supported_capabilities"},
+		{0x208c, 24, 1, 2, EVENT_COMMAND_STATUS, 0, "sdc_hci_cmd_le_cs_security_enable"},
+		{0x208d, 24, 7, 5, EVENT_COMMAND_COMPLETE, 2, "sdc_hci_cmd_le_cs_set_default_settings"},
+		{0x208e, 12, 2, 2, EVENT_COMMAND_STATUS, 0, "sdc_hci_cmd_le_cs_read_remote_fae_table"},
+		{0x208f, 12, 3, 74, EVENT_COMMAND_COMPLETE, 2, "sdc_hci_cmd_le_cs_write_cached_remote_fae_table"},
+		{0x2090, 16, 6, 28, EVENT_COMMAND_STATUS, 0, "sdc_hci_cmd_le_cs_create_config"},
+		{0x2091, 16, 7, 3, EVENT_COMMAND_STATUS, 0, "sdc_hci_cmd_le_cs_remove_config"},
+		{0x2092, 29, 0, 10, EVENT_COMMAND_COMPLETE, 0, "sdc_hci_cmd_le_cs_set_channel_classification"},
+		{0x2093, 29, 1, 23, EVENT_COMMAND_COMPLETE, 2, "sdc_hci_cmd_le_cs_set_procedure_params"},
+		{0x2094, 29, 2, 4, EVENT_COMMAND_STATUS, 0, "sdc_hci_cmd_le_cs_procedure_enable"},
+		{0x2095, 23, 3, 30, EVENT_COMMAND_COMPLETE, 0, "sdc_hci_cmd_le_cs_test"},
+		{0x2096, 23, 4, 0, EVENT_COMMAND_STATUS, 0, "sdc_hci_cmd_le_cs_test_end"},
+		{0x20a5, 49, 2, 0, EVENT_COMMAND_COMPLETE, 34, "sdc_hci_cmd_le_cs_read_local_supported_capabilities_v2"},
+		{0x20a6, 49, 3, 36, EVENT_COMMAND_COMPLETE, 2, "sdc_hci_cmd_le_cs_write_cached_remote_supported_capabilities_v2"},
+		{0x20a7, 49, 4, 10, EVENT_COMMAND_COMPLETE, 2, "sdc_hci_cmd_le_cs_set_security_requirements"},
+		{0x20a8, 49, 5, 8, EVENT_COMMAND_COMPLETE, 0, "sdc_hci_cmd_le_cs_set_default_security_requirements"},
+	};
+	static const uint8_t enhancements[] = {0x34, 0x12, 3U, 4U, 5U, 6U};
+	uint8_t params[74] = {};
+	uint8_t bitmap[64];
+	Response rsp = Exchange(0x1002, nullptr, 0U);
+
+	assert(rsp.status == 0U && rsp.return_len == sizeof(bitmap));
+	memcpy(bitmap, gLastReturn, sizeof(bitmap));
+	assert(gSdc.Commands.ExtEntryCount == (HCI_SDC_CS_COUNT ? 18U : 0U));
+	for (const auto &cmd : commands)
+	{
+		const bool advertised = (bitmap[cmd.Octet] & (1U << cmd.Bit)) != 0U;
+		const bool routed = HciSdcKnowsCommand(&gSdc, cmd.Opcode, cmd.Length);
+
+		assert(advertised == (HCI_SDC_CS_COUNT != 0U));
+		assert(routed == advertised);
+		if (!routed)
+		{
+			continue;
+		}
+
+		memset(params, 0, sizeof(params));
+		if (cmd.Opcode == 0x2090)
+		{
+			params[27] = 1U;
+		}
+		if (cmd.Opcode == 0x20a6)
+		{
+			memcpy(&params[30], enhancements, sizeof(enhancements));
+		}
+		g_SdcStub.LastCall = nullptr;
+		rsp = Exchange(cmd.Opcode, params, cmd.Length);
+		assert(rsp.status == 0U && rsp.code == cmd.Event);
+		assert(rsp.return_len == cmd.ReturnLength);
+		assert(g_SdcStub.LastCall != nullptr);
+		assert(strcmp(g_SdcStub.LastCall, cmd.pName) == 0);
+		if (cmd.Opcode == 0x20a5)
+		{
+			assert(memcmp(&gLastReturn[28], enhancements, sizeof(enhancements)) == 0);
+		}
+		else if (cmd.ReturnLength != 0U)
+		{
+			assert(gLastReturn[cmd.ReturnLength - 1U] == 0x5A);
+		}
+	}
+
+	if (HCI_SDC_CS_COUNT != 0U)
+	{
+		/* LE CS Test has a 30-octet header followed by the override data. */
+		params[29] = 2U;
+		g_SdcStub.LastCall = nullptr;
+		assert(Exchange(0x2095, params, 29U).status == HCI_STATUS_INVALID_HCI_PARAMETERS);
+		assert(Exchange(0x2095, params, 31U).status == HCI_STATUS_INVALID_HCI_PARAMETERS);
+		assert(Exchange(0x2095, params, 33U).status == HCI_STATUS_INVALID_HCI_PARAMETERS);
+		assert(g_SdcStub.LastCall == nullptr);
+		assert(Exchange(0x2095, params, 32U).status == 0U);
+	}
+	printf("[ok] Channel Sounding command bitmap and dispatch (%zu rows)\n",
+	       gSdc.Commands.ExtEntryCount);
+}
+
 int main(void)
 {
     /* Unbuffered, so an abort still shows how far the run got. */
@@ -1644,6 +1736,7 @@ int main(void)
             }
         }
 
+        CheckChannelSounding();
         printf("[ok] %-38s %zu opcodes both ways\n",
                "bitmap agrees with the table", count);
     }

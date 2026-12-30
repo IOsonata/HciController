@@ -98,14 +98,14 @@ const AppInfo_t g_AppInfo = {
 #endif
 
 #if (BOARD == UDG_NRF52840 || \
-    (defined(NRF54LM20B_XXAA) && BOARD == UDG_NRF54LM20)) && \
+    ((defined(NRF54LM20A_XXAA) || defined(NRF54LM20B_XXAA)) && BOARD == UDG_NRF54LM20)) && \
     HCI_HOST_SELECT == HCI_HOST_SELECT_UART
 #error "UDG dongle supports USB-H4 and native USB-HCI only"
 #endif
 
 #if (BOARD == THINGY91_NRF52840 || BOARD == WILDTHING51 || BOARD == WILDTHING91) && \
     HCI_HOST_SELECT != HCI_HOST_SELECT_UART && \
-    !defined(NRF54LM20B_XXAA)
+    !defined(NRF54LM20A_XXAA) && !defined(NRF54LM20B_XXAA)
 #error "This board is HCI UART-only"
 #endif
 

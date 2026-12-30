@@ -1,9 +1,12 @@
 # nRF5340 network core HciController
 
 HciController runs on the nRF5340 network core. The target files are
-`src/hci_nrf5340_net.cpp` and `include/hci_nrf5340_net.h`. The host link is a
-swappable interface, selected at run time the way the UDG-nRF52840 build
-swaps its host transport:
+`src/hci_nrf5340_net.cpp` and `include/hci_nrf5340_net.h`. The default board is
+**Nordic Thingy:91 X** (`THINGY91X_NRF5340`). It uses IPC only and has no
+mode button or network-core HCI UART. The application core must enable the
+short-range RF front end by driving P0.18 low before radio use.
+
+The nRF5340 Audio DK and nRF5340 DK support both modes.
 
 | Mode | Host link | Use |
 | --- | --- | --- |
@@ -15,24 +18,19 @@ interface like native USB: one ring slot is one HCI packet, `DevAddr` is the
 packet type, nothing is framed from a byte stream. UART goes through the H:4
 adapter as on the other targets.
 
-## Mode switch
+## Mode switch on the development kits
 
-A press of the mode button stops the controller, stores the other mode in
-the two retained general purpose registers and resets the network core. The
-network core has no NVM interface port, so the mode survives a reset but not
-a power loss: after a power cycle IPC is used again. A vendor HCI command to
-change the mode is planned.
+- Set `BOARD=NRF5340_AUDIO_DK_NET` for the Audio DK. VOL- switches modes.
+  The second virtual COM port belongs to the network core (P1.09 TXD,
+  P1.08 RXD, P1.10 RTS, P1.11 CTS). The first is the application core console.
+- Set `BOARD=NRF5340_DK_NET` for the nRF5340 DK. Button 1 switches modes.
 
-The button and the UART pins are set in `src/board.h`: the nRF5340 Audio DK
-by default (VOL- button, the network core's own virtual COM port P1.09 TXD,
-P1.08 RXD, P1.10 RTS, P1.11 CTS, the second port the board enumerates; the
-first one is the application core console), the nRF5340 DK with
-`BOARD=NRF5340_DK_NET`.
-The application core must hand those pins to the network core (GPIO MCUSEL)
-before it starts the network core.
+The application core must assign the UART pins in `src/board.h` to the
+network core through GPIO MCUSEL before starting it.
 
-`BOARD=THINGY91X_NRF5340` is the Nordic Thingy:91 X. Its HCI port is IPC only,
-with no mode button and no UART.
+Pressing the mode button stops the controller, saves the other mode in two
+retained registers and resets the network core. The selection survives a
+reset. A power cycle restores IPC.
 
 ## Ownership
 

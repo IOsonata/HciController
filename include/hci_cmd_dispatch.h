@@ -108,7 +108,7 @@ typedef uint8_t (*HciCmdGuard_t)(void *pContext, uint16_t Opcode);
 #define HCI_CMD_GENERIC_IN_MAX  80U
 #define HCI_CMD_GENERIC_OUT_MAX 252U
 
-typedef struct {
+typedef struct HciCmdEntry {
     uint16_t Opcode;
     uint16_t ParamLen;
     uint16_t ReturnLen;
@@ -133,6 +133,13 @@ HciCmdResult_t HciCmdGenericCall(const HciCmdEntry_t *pEntry,
 typedef struct {
     const HciCmdEntry_t *pEntries;
     size_t EntryCount;
+    /*
+     * Optional second table, searched after pEntries. Rows of a feature that
+     * is linked as its own source file, so the main table carries no reference
+     * to library code a target does not have. NULL and 0 when unused.
+     */
+    const HciCmdEntry_t *pExtEntries;
+    size_t ExtEntryCount;
     void *pContext;
 
     uint8_t *pEvent;

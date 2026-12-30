@@ -45,6 +45,11 @@ CFIFO_OBJ := $(BUILD_DIR)/iosonata/cfifo.o
 CXXFLAGS ?= -std=gnu++23 -O0 -g3 -Wall -Wextra -Werror -Wshadow -Wundef
 CFLAGS ?= -std=gnu17 -O0 -g3 -Wall -Wextra -Werror -Wshadow -Wundef
 
+# IOsonata DeviceIntrfWrite still uses a GNU C++ variable-length array.
+# Keep -Werror for HciController but allow this known extension in host
+# targets which compile the unchanged IOsonata device_intrf.cpp.
+IOSONATA_VLA_FLAGS := -Wno-error=vla
+
 # stubs/sdc holds the fake sdc.h. It comes first so it wins over a real
 # nrfxlib checkout that may also be on the path, and it is left out of the
 # dispatch test, which wants the real headers.
@@ -71,7 +76,7 @@ hci_intrf_transport_SRC := $(SRC)/hci_intrf_transport.cpp $(SRC)/hci_h4.cpp
 hci_intrf_transport_integrity_SRC := $(SRC)/hci_intrf_transport.cpp $(SRC)/hci_h4.cpp
 hci_controller_SRC     := $(SRC)/hci_controller.cpp \
                           $(SRC)/hci_intrf_transport.cpp $(SRC)/hci_h4.cpp
-hci_nrf52840_usb_SRC   := $(SRC)/hci_nrf52840.cpp \
+hci_nrf52840_usb_SRC   := $(ROOT)/nRF52840/src/hci_nrf52840.cpp \
                           $(SRC)/hci_sdc_resources.cpp
 hci_taktos_poll_SRC    := $(SRC)/hci_taktos.cpp
 
@@ -120,8 +125,10 @@ TARGETS += $(IPC_TARGET)
 # compiled by its real nRF54LM20 firmware project.
 # hci_vendor_nrf.cpp reads the factory registers and the Nordic entropy
 # engine that the stubs here do not model; its two hooks are the target's.
+# hci_sdc_feat_cs.cpp is Channel Sounding, which only the nRF54L SDC has and
+# the SDC stubs here do not model.
 COMPILE_SRC := $(filter-out $(SRC)/hci_sdc_nrfxlib.cpp \
-                           $(SRC)/hci_nrf54lm20.cpp \
+                           $(SRC)/hci_sdc_feat_cs.cpp \
                            $(SRC)/hci_vendor_nrf.cpp,$(wildcard $(SRC)/hci_*.cpp))
 
 OBJECTS := $(patsubst $(SRC)/%.cpp,$(BUILD_DIR)/trace/%.o,$(COMPILE_SRC)) \
@@ -131,12 +138,11 @@ OBJECTS := $(patsubst $(SRC)/%.cpp,$(BUILD_DIR)/trace/%.o,$(COMPILE_SRC)) \
 # The dispatch test compiles the real command table against the real
 # SoftDevice Controller headers, with only the SDC entry points stubbed. It is
 # built when those headers can be found and skipped otherwise.
-NRFXLIB_DIR ?= $(ROOT)/../external/sdk-nrfxlib
+NRFXLIB_DIR ?= $(ROOT)/../external/sdk-nrfxlib_3.4
 SDC_INCLUDE := $(wildcard $(NRFXLIB_DIR)/softdevice_controller/include)
+SDC_NRF52_DEFINES := -DNRF52840_XXAA -DHCI_SDC_NRFXLIB_34
 SDC_MULTIROLE_LIB := $(NRFXLIB_DIR)/softdevice_controller/lib/nrf52/hard-float/libsoftdevice_controller_multirole.a
 
-ifneq ($(strip $(SDC_INCLUDE)),)
-SDC_TARGET := $(BUILD_DIR)/hci_sdc_dispatch_test
 SDC_SOURCES := $(UNIT)/hci_sdc_dispatch_test.cpp \
                $(SRC)/hci_sdc_nrfxlib.cpp \
                $(SRC)/hci_sdc.cpp \
@@ -144,6 +150,9 @@ SDC_SOURCES := $(UNIT)/hci_sdc_dispatch_test.cpp \
                $(SRC)/hci_cmd_dispatch.cpp \
                $(STUBS)/sdclink/sdc_stub.cpp \
                $(STUBS)/sdclink/sdc_stub_page2.cpp
+
+ifneq ($(strip $(SDC_INCLUDE)),)
+SDC_TARGET := $(BUILD_DIR)/hci_sdc_dispatch_test
 TARGETS += $(SDC_TARGET)
 
 # Focused real-header regressions for command shapes the table-wide dispatch
@@ -166,6 +175,15 @@ TARGETS += $(SDC_CRITICAL_TARGET)
 # firmware sources: the header and the real sdc.h are the whole subject.
 RESOURCES_TARGET := $(BUILD_DIR)/hci_sdc_resources_test
 TARGETS += $(RESOURCES_TARGET)
+endif
+
+# The LM20 uses the current SDC headers alongside the pinned nRF52 SDK.
+NRFXLIB_LM20_DIR ?= $(ROOT)/../external/sdk-nrfxlib
+LM20_INCLUDE := $(wildcard $(NRFXLIB_LM20_DIR)/softdevice_controller/include)
+ifneq ($(strip $(LM20_INCLUDE)),)
+LM20_TARGET := $(BUILD_DIR)/hci_sdc_lm20_test
+LM20_SOURCES := $(SDC_SOURCES) $(SRC)/hci_sdc_feat_cs.cpp $(STUBS)/sdclink/sdc_stub_cs.cpp
+TARGETS += $(LM20_TARGET)
 endif
 
 .PHONY: all run clean check-root check-project check-boards \
@@ -206,7 +224,7 @@ $(BUILD_DIR)/%_test: $(UNIT)/%_test.cpp $$($$*_SRC) $(COMMON_SRC) $(HEADERS) \
 $(HCI_TRACE_TARGET): $(HCI_TRACE_SOURCES) $(HEADERS) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(IOSONATA_ROOT)/include -I$(STUBS) -I$(IOSONATA) -I$(ROOT)/include \
-	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) \
+	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(IOSONATA_VLA_FLAGS) \
 	  $(filter %.cpp %.o,$^) -o $@
 
 $(BUILD_DIR)/ipc/cfifo.o: $(IOSONATA_ROOT)/src/cfifo.c $(IOSONATA_ROOT)/include/cfifo.h \
@@ -220,7 +238,7 @@ $(IPC_TARGET): $(IPC_SOURCES) $(HEADERS) $(IOSONATA_ROOT)/include/ipc/ipc_intrf.
 	$(CXX) -I$(IOSONATA_ROOT)/include -I$(ROOT)/include -I$(STUBS)/nrfficr \
 	  -I$(STUBS)/sdc -I$(STUBS) \
 	  -I$(IOSONATA_ROOT)/tests/dfu/hostport \
-	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) \
+	  $(MOCK_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(IOSONATA_VLA_FLAGS) \
 	  $(filter %.cpp %.o,$^) -o $@
 
 $(BUILD_DIR)/iosonata/%.o: $(IOSONATA)/%.c $(wildcard $(IOSONATA)/*.h) \
@@ -246,18 +264,26 @@ $(BUILD_DIR)/logport/%.o: $(SRC)/%.cpp $(HEADERS) | check-root
 	$(CXX) $(MOCK_INCLUDES) $(MOCK_DEFINES) -DHCI_TRACE=1 -DHCI_USB_SOCKET=1 \
 	  $(CXXFLAGS) -c $< -o $@
 
+ifneq ($(strip $(LM20_INCLUDE)),)
+$(LM20_TARGET): $(LM20_SOURCES) $(HEADERS) | check-root
+	@mkdir -p $(dir $@)
+	$(CXX) -I$(STUBS)/sdclink -I$(STUBS) -I$(LM20_INCLUDE) -I$(ROOT)/include \
+	  -I$(IOSONATA_ROOT)/include -DNRF54LM20A_XXAA -DHCI_SDC_CS_COUNT=1U \
+	  -DHCI_TRACE=0 $(CXXFLAGS) $(LM20_SOURCES) -o $@
+endif
+
 ifneq ($(strip $(SDC_INCLUDE)),)
 $(SDC_TARGET): $(SDC_SOURCES) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(STUBS)/sdclink -I$(STUBS) -I$(SDC_INCLUDE) -I$(ROOT)/include \
 	  -I$(IOSONATA_ROOT)/include \
-	  -DNRF52840_XXAA -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_SOURCES) -o $@
+	  $(SDC_NRF52_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_SOURCES) -o $@
 
 $(SDC_CRITICAL_TARGET): $(SDC_CRITICAL_SOURCES) | check-root
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(STUBS)/sdclink -I$(STUBS) -I$(SDC_INCLUDE) -I$(ROOT)/include \
 	  -I$(IOSONATA_ROOT)/include \
-	  -DNRF52840_XXAA -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_CRITICAL_SOURCES) -o $@
+	  $(SDC_NRF52_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) $(SDC_CRITICAL_SOURCES) -o $@
 
 # No stubs/sdc on the path, so the real sdc.h is the one that answers.
 $(RESOURCES_TARGET): $(UNIT)/hci_sdc_resources_test.cpp \
@@ -266,7 +292,7 @@ $(RESOURCES_TARGET): $(UNIT)/hci_sdc_resources_test.cpp \
 	@mkdir -p $(dir $@)
 	$(CXX) -I$(STUBS) -I$(SDC_INCLUDE) -I$(ROOT)/include \
 	  -I$(IOSONATA_ROOT)/include \
-	  -DNRF52840_XXAA -DHCI_TRACE=0 $(CXXFLAGS) \
+	  $(SDC_NRF52_DEFINES) -DHCI_TRACE=0 $(CXXFLAGS) \
 	  $(UNIT)/hci_sdc_resources_test.cpp -o $@
 endif
 
@@ -305,7 +331,7 @@ check-commands:
 
 # The dispatch table is compiled against the real headers above. This checks
 # the other half: every sdc_hci_cmd_* function it calls must still exist in the
-# nRF52 multirole archive from the sdk-nrfxlib HEAD this build uses.
+# nRF52 multirole archive from the pinned sdk-nrfxlib 3.4 release.
 check-sdc-symbols:
 	@command -v $(PYTHON) >/dev/null 2>&1 || { \
 	  echo "[TEST] sdc_symbols.py skipped, no $(PYTHON)"; exit 0; }
@@ -328,13 +354,17 @@ check-smp:
 	@echo "[TEST] smp_vectors.py"
 	@$(PYTHON) $(THIS_DIR)/smp_vectors.py
 
+# One shell command: an "exit 0" on a recipe line of its own ends only that
+# line, and the next line would run the test anyway.
 check-smp-lesc:
-	@command -v $(PYTHON) >/dev/null 2>&1 || { \
-	  echo "[TEST] smp_lesc_vectors.py skipped, no $(PYTHON)"; exit 0; }
-	@$(PYTHON) -c "import cryptography" >/dev/null 2>&1 || { \
-	  echo "[TEST] smp_lesc_vectors.py skipped, no cryptography package"; exit 0; }
-	@echo "[TEST] smp_lesc_vectors.py"
-	@$(PYTHON) $(THIS_DIR)/smp_lesc_vectors.py
+	@if ! command -v $(PYTHON) >/dev/null 2>&1; then \
+	  echo "[TEST] smp_lesc_vectors.py skipped, no $(PYTHON)"; \
+	elif ! $(PYTHON) -c "import cryptography" >/dev/null 2>&1; then \
+	  echo "[TEST] smp_lesc_vectors.py skipped, no cryptography package"; \
+	else \
+	  echo "[TEST] smp_lesc_vectors.py"; \
+	  $(PYTHON) $(THIS_DIR)/smp_lesc_vectors.py; \
+	fi
 
 # The real board.h is compiled by the target build and by nothing else, so
 # every pin number in it has only ever been checked by an ARM build for one
@@ -375,6 +405,7 @@ run: all check-target-integrations check-project check-boards check-usb-desc che
 	@test -n "$(strip $(SDC_INCLUDE))" || \
 	  echo "Skipped hci_sdc_dispatch_test, hci_sdc_critical_dispatch_test and \
 hci_sdc_resources_test, set NRFXLIB_DIR to a sdk-nrfxlib checkout."
+	@test -n "$(strip $(LM20_INCLUDE))" || echo "Skipped LM20 dispatch test, set NRFXLIB_LM20_DIR to the current sdk-nrfxlib checkout."
 
 print-config:
 	@echo "ROOT=$(ROOT)"

@@ -14,6 +14,7 @@
 ----------------------------------------------------------------------------*/
 
 #include "hci_sdc_nrfxlib.h"
+#include "hci_sdc_row.h"
 
 #include "hci_counters.h"
 
@@ -379,6 +380,28 @@ static HciCmdResult_t HciSdcCmdReadSupportedCommands(void *,
     supported.params.hci_le_iso_test_end = 1U;
     supported.params.hci_le_read_iso_link_quality = 1U;
 
+#if defined(HCI_SDC_CS_COUNT) && HCI_SDC_CS_COUNT > 0U
+	/* The LM20 feature table and its command bits are enabled together. */
+	supported.params.hci_le_cs_read_remote_fae_table = 1U;
+	supported.params.hci_le_cs_write_cached_remote_fae_table = 1U;
+	supported.params.hci_le_cs_create_config = 1U;
+	supported.params.hci_le_cs_remove_config = 1U;
+	supported.params.hci_le_cs_read_local_supported_capabilities = 1U;
+	supported.params.hci_le_cs_read_remote_supported_capabilities = 1U;
+	supported.params.hci_le_cs_write_cached_remote_supported_capabilities = 1U;
+	supported.params.hci_le_cs_test = 1U;
+	supported.params.hci_le_cs_test_end = 1U;
+	supported.params.hci_le_cs_security_enable = 1U;
+	supported.params.hci_le_cs_set_default_settings = 1U;
+	supported.params.hci_le_cs_set_channel_classification = 1U;
+	supported.params.hci_le_cs_set_procedure_parameters = 1U;
+	supported.params.hci_le_cs_procedure_enable = 1U;
+	supported.params.hci_le_cs_read_local_supported_capabilities_v2 = 1U;
+	supported.params.hci_le_cs_write_cached_remote_supported_capabilities_v2 = 1U;
+	supported.params.hci_le_cs_set_security_requirements = 1U;
+	supported.params.hci_le_cs_set_default_security_requirements = 1U;
+#endif
+
     memcpy(pReturn, supported.raw, sizeof(supported.raw));
     return HciSdcComplete(HCI_STATUS_SUCCESS, sizeof(supported.raw));
 }
@@ -604,48 +627,6 @@ static HciCmdResult_t HciSdcCmdLeSetScanEnable(void *,
  * The length the row gives is checked against the SDC structure at compile
  * time, and so is the size of the buffers the shared path keeps.
  */
-template <size_t Size, size_t Given>
-constexpr uint16_t HciSdcRowLen()
-{
-    static_assert(Size == Given, "row length differs from the SDC structure");
-    static_assert(Size <= HCI_CMD_GENERIC_IN_MAX, "structure too large for a shared row");
-    return (uint16_t)Size;
-}
-
-template <size_t Given>
-constexpr uint16_t HciSdcRowLenN()
-{
-    static_assert(Given == 0, "a command without parameters has no length");
-    return 0U;
-}
-
-template <size_t Size>
-constexpr uint16_t HciSdcRowRet()
-{
-    static_assert(Size <= HCI_CMD_GENERIC_OUT_MAX, "return too large for a shared row");
-    return (uint16_t)Size;
-}
-
-#define HCI_SDC_ROW_FN(Func) \
-    reinterpret_cast<HciCmdHandler_t>(reinterpret_cast<void (*)(void)>(Func))
-
-#define HCI_SDC_ROW_P(Opcode, Resp, SdcType, ParamLen, Func)                  \
-    {Opcode, HciSdcRowLen<sizeof(SdcType), (ParamLen)>(), 0U, Resp,           \
-     HCI_SDC_ROW_FN(Func), HCI_CMD_KIND_P}
-
-#define HCI_SDC_ROW_PR(Opcode, SdcType, ParamLen, SdcReturn, Func)            \
-    {Opcode, HciSdcRowLen<sizeof(SdcType), (ParamLen)>(),                     \
-     HciSdcRowRet<sizeof(SdcReturn)>(), HCI_CMD_RESPONSE_COMPLETE,            \
-     HCI_SDC_ROW_FN(Func), HCI_CMD_KIND_PR}
-
-#define HCI_SDC_ROW_N(Opcode, Resp, ParamLen, Func)                           \
-    {Opcode, HciSdcRowLenN<(ParamLen)>(), 0U, Resp,                           \
-     HCI_SDC_ROW_FN(Func), HCI_CMD_KIND_N}
-
-#define HCI_SDC_ROW_NR(Opcode, ParamLen, SdcReturn, Func)                     \
-    {Opcode, HciSdcRowLenN<(ParamLen)>(), HciSdcRowRet<sizeof(SdcReturn)>(),  \
-     HCI_CMD_RESPONSE_COMPLETE, HCI_SDC_ROW_FN(Func), HCI_CMD_KIND_NR}
-
 /*
  * Variable-length commands contain a trailing array in a packed SDC type.
  * Validate the declared element count against the received parameter length
@@ -1144,11 +1125,9 @@ static HciCmdResult_t HciSdcCmdLeTransmitterTestV4(void *,
 
 
 /*
- * The standalone VS transmitter carrier test command was deprecated and dropped
- * from the SoftDevice Controller library. It now lives under the unified VS DTM
- * command with the transmitter carrier test sub-opcode. The host still sends the
- * legacy two byte parameters (tx_channel, tx_power_level); map them onto the new
- * command so the wire format the host uses is unchanged.
+ * nRF52840 is pinned to nrfxlib 3.4, whose SDC provides the standalone
+ * transmitter carrier test call. Later SDC versions instead use the unified
+ * VS DTM command. The HCI 0xFD23 packet stays the same on both paths.
  */
 static HciCmdResult_t HciSdcCmdVsTransmitterCarrierTest(void *,
                                                         const uint8_t *pParams,
@@ -1159,6 +1138,9 @@ static HciCmdResult_t HciSdcCmdVsTransmitterCarrierTest(void *,
     sdc_hci_cmd_vs_transmitter_carrier_test_t params;
     memcpy(&params, pParams, sizeof(params));
 
+#if defined(HCI_SDC_NRFXLIB_34)
+    return HciSdcComplete(sdc_hci_cmd_vs_transmitter_carrier_test(&params), 0U);
+#else
     sdc_hci_cmd_vs_dtm_command_t cmd;
     cmd.command_parameters.transmitter_carrier_test.header.sub_opcode =
         SDC_HCI_VS_DTM_COMMAND_OPCODE_TRANSMITTER_CARRIER_TEST;
@@ -1170,6 +1152,7 @@ static HciCmdResult_t HciSdcCmdVsTransmitterCarrierTest(void *,
     uint8_t retLen = 0;
 
     return HciSdcComplete(sdc_hci_cmd_vs_dtm_command(&cmd, retBuf, &retLen), 0U);
+#endif
 }
 
 /* Read RSSI of the most recently received connection packet
@@ -2054,6 +2037,11 @@ static uint8_t HciSdcAdvCommandGuard(void *, uint16_t Opcode)
     return HCI_STATUS_SUCCESS;
 }
 
+#if defined(HCI_SDC_CS_COUNT) && HCI_SDC_CS_COUNT > 0U
+/* A nonzero pool requires the feature object at link time. */
+extern "C" const HciCmdEntry_t *HciSdcFeatCsCommands(size_t *pCount);
+#endif
+
 bool HciSdcNrfxlibInit(HciSdc_t *pSdc,
                        uint8_t *pCommandEvent,
                        size_t CommandEventCapacity,
@@ -2073,6 +2061,9 @@ bool HciSdcNrfxlibInit(HciSdc_t *pSdc,
     /* Reset legacy/extended advertising command-family selection. */
     HciSdcNrfxlibResetAdvCommandType();
     pSdc->Commands.Guard = HciSdcAdvCommandGuard;
+#if defined(HCI_SDC_CS_COUNT) && HCI_SDC_CS_COUNT > 0U
+	pSdc->Commands.pExtEntries = HciSdcFeatCsCommands(&pSdc->Commands.ExtEntryCount);
+#endif
 
     return true;
 }

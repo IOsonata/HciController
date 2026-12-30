@@ -5,10 +5,11 @@ nRF52840, nRF5340 network core and nRF54LM20. It uses IOsonata and TaktOS, IOson
 device stack, and Nordic Semiconductor's nrfxlib SoftDevice Controller (SDC)
 and MPSL for radio operation.
 
-Release **1.1.0** (`FIRMWARE_VERSION 0x0110`) expands target and transport
-support. The validated nRF52840 SDC release profile reports Bluetooth Core
-6.2. Capability reporting is target/profile-specific and does not constitute
-Bluetooth SIG qualification or RF certification.
+Release **1.2.0** (`FIRMWARE_VERSION 0x0120`) moves the controller to
+Bluetooth Core 6.3 and adds Channel Sounding on nRF54LM20. The nRF52840 SDC
+release profile reports Bluetooth Core 6.3, validated on a UDG-nRF52840 pair
+(6.2 in release 1.1.0). Capability reporting is target/profile-specific and
+does not constitute Bluetooth SIG qualification or RF certification.
 
 The controller boundary is packet-oriented: one `DeviceIntrf` transaction is
 one complete HCI packet, selected by HCI packet type. The shared controller code
@@ -39,9 +40,20 @@ See also:
 
 ## Host modes and persistent selection
 
-Transport selection is runtime on boards that provide a mode button. Build-time
-settings choose the default used when there is no valid stored mode; after that,
-the selected mode is stored in NVM and survives reset and power cycle.
+The default board determines how the host connects when you build without a
+`BOARD` override.
+
+| Project | Default board | HCI transport |
+| --- | --- | --- |
+| nRF52840 | `UDG_NRF52840` | Native USB HCI or USB H:4 |
+| [nRF54LM20A](nRF54LM20/README.md) | `WILDTHING51_NRF54LM20` | UART H:4 at 1 Mbaud to the nRF9151 |
+| [nRF5340 network core](nRF5340_Net/README.md) | `THINGY91X_NRF5340` | IPC only, with the application core |
+
+### nRF52840 transport selection
+
+On nRF52840 boards with a mode button, the selected mode is stored in NVM
+and survives reset and power loss. Build settings select the initial mode
+when there is no valid stored mode.
 
 | Board | HCI modes | Mode-button sequence |
 | --- | --- | --- |
@@ -221,7 +233,7 @@ VID       0xCAFE
 CDC/H4    PID 0x4070
 native    PID 0x4071
 log-only  PID 0x4072
-bcdDevice 0x0110
+bcdDevice 0x0120
 ```
 
 Product builds can override `HCI_USB_VID`, `HCI_USB_PID_CDC_H4`,

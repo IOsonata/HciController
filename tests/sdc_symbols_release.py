@@ -2,7 +2,7 @@
 """
 Audit the SDC surface used by the nRF52840 HciController release.
 
-This release intentionally follows sdk-nrfxlib HEAD. The test therefore runs
+The nRF52840 release uses the pinned sdk-nrfxlib 3.4 archives. The test therefore runs
 in both directions:
 
 * every sdc_hci_cmd_* function called by HciController must exist in the nRF52
@@ -28,7 +28,7 @@ import sys
 # supplies 0x201C in src/hci_sdc.cpp instead.
 KNOWN_ABSENT = ["sdc_hci_cmd_le_read_supported_states"]
 
-DEFAULT_LIB = ("../external/sdk-nrfxlib/softdevice_controller/lib/nrf52/"
+DEFAULT_LIB = ("../external/sdk-nrfxlib_3.4/softdevice_controller/lib/nrf52/"
                "hard-float/libsoftdevice_controller_multirole.a")
 
 TABLE_SOURCES = (
@@ -44,7 +44,7 @@ REQUIRED_HCI = {
     "sdc_hci_cmd_le_conn_rate_request",
     "sdc_hci_cmd_le_set_default_rate_params",
     "sdc_hci_cmd_le_read_min_supported_conn_interval",
-    "sdc_hci_cmd_vs_dtm_command",
+    "sdc_hci_cmd_vs_transmitter_carrier_test",
 }
 
 # Support APIs that must be present in the configured release-1 profile.
@@ -164,7 +164,42 @@ def archive_symbols(path):
     return set(n.decode("ascii", "replace") for n in names if n)
 
 
+PINNED_SDC_MACRO = "HCI_SDC_NRFXLIB_34"
+
+
+def select_pinned_sdc(text):
+    """Keep the lines the nRF52840 build compiles with HCI_SDC_NRFXLIB_34 set.
+
+    Only the blocks that test that one macro are resolved. Every other
+    conditional is left as it is, lines included.
+    """
+    test = re.compile(r"^\s*#\s*if\s+(!?)\s*defined\s*\(\s*%s\s*\)\s*$"
+                      % PINNED_SDC_MACRO)
+    out = []
+    # One entry per open #if: None for a conditional that is not ours,
+    # otherwise whether the current branch is compiled.
+    stack = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        match = test.match(re.sub(r"/\*.*?\*/", "", line))
+        if match:
+            stack.append(match.group(1) != "!")
+            continue
+        if re.match(r"#\s*if", stripped):
+            stack.append(None)
+        elif re.match(r"#\s*else\b", stripped) and stack and stack[-1] is not None:
+            stack[-1] = not stack[-1]
+            continue
+        elif re.match(r"#\s*endif\b", stripped) and stack:
+            if stack.pop() is not None:
+                continue
+        if all(state is not False for state in stack):
+            out.append(line)
+    return "\n".join(out)
+
+
 def strip_noise(text):
+    text = select_pinned_sdc(text)
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
     text = re.sub(r"//[^\n]*", " ", text)
     text = re.sub(r"^\s*#\s*include[^\n]*", " ", text, flags=re.M)
@@ -229,6 +264,8 @@ def main():
         print(error)
         return 2
 
+    # source_hci_calls() reads the sources as the nRF52840 build compiles
+    # them, so the unified DTM call of later SDC versions is not in the set.
     calls = source_hci_calls(table_paths)
     offered = sorted(s for s in symbols if s.startswith("sdc_hci_cmd_"))
     missing_calls = sorted(c for c in calls
@@ -270,7 +307,15 @@ def main():
     print("Every required SDC HCI function is present and routed.")
 
     declared = support_declarations(sdc_h)
+    # The support calls of a feature sit in its own hci_sdc_feat_*.cpp. The
+    # nRF52840 project links all of them but Channel Sounding, which the
+    # nRF52 library does not have.
     used = support_calls(resource_path)
+    feature_dir = os.path.dirname(resource_path)
+    for name in sorted(os.listdir(feature_dir)):
+        if name.startswith("hci_sdc_feat_") and name.endswith(".cpp") and \
+                name != "hci_sdc_feat_cs.cpp":
+            used |= support_calls(os.path.join(feature_dir, name))
     known = REQUIRED_SUPPORT | NRF52840_EXCLUDED | OPTIONAL_OR_ALTERNATIVE
     unknown = sorted(declared - known)
     impossible = sorted(used & NRF52840_EXCLUDED)

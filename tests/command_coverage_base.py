@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the nRF52840 + SDC HEAD profile drives every exposed opcode.
+"""Check that the nRF52840 + pinned SDC 3.4 profile drives every exposed opcode.
 
 The controller has three command sources:
 
@@ -19,6 +19,8 @@ import os
 import re
 import sys
 
+from sdc_symbols_release import select_pinned_sdc
+
 
 def repo_root():
     d = os.path.abspath(os.path.dirname(__file__))
@@ -36,6 +38,20 @@ def read_text(path):
         return handle.read()
 
 
+def resource_sources(root):
+    """hci_sdc_resources.cpp and the feature files the nRF52840 project links.
+
+    Channel Sounding is left out: the nRF52 library does not have it.
+    """
+    src = os.path.join(root, "src")
+    text = read_text(os.path.join(src, "hci_sdc_resources.cpp"))
+    for name in sorted(os.listdir(src)):
+        if name.startswith("hci_sdc_feat_") and name.endswith(".cpp") and \
+                name != "hci_sdc_feat_cs.cpp":
+            text += read_text(os.path.join(src, name))
+    return text
+
+
 def macro_int(text, name):
     match = re.search(
         r"^\s*#define\s+%s\s+([0-9]+|0x[0-9A-Fa-f]+)U?\s*$"
@@ -50,7 +66,7 @@ def macro_int(text, name):
 
 def validate_source_contracts(root):
     resource_header = read_text(os.path.join(root, "include", "hci_sdc_resources.h"))
-    resource_source = read_text(os.path.join(root, "src", "hci_sdc_resources.cpp"))
+    resource_source = resource_sources(root)
     supplemental_source = read_text(os.path.join(root, "src", "hci_sdc.cpp"))
     vendor_source = read_text(os.path.join(root, "src", "hci_sdc_nrfxlib.cpp"))
     profile_header = read_text(os.path.join(root, "include", "hci_core_profile.h"))
@@ -97,7 +113,7 @@ def validate_source_contracts(root):
     sca = "sdc_support_sca_" in resource_source
     cis = "sdc_support_cis_" in resource_source
     peer_sca_row = re.search(
-        r"HCI_SDC_ENTRY_[A-Z]+\s*\(\s*"
+        r"HCI_SDC_(?:ENTRY|ROW)_[A-Z]+\s*\(\s*"
         r"SDC_HCI_OPCODE_CMD_LE_REQUEST_PEER_SCA\s*,",
         vendor_source,
     )
@@ -113,7 +129,7 @@ def validate_source_contracts(root):
         r"#define\s+HCI_CONTROLLER_TARGET_CORE_VERSION\s+"
         r"HCI_CORE_VERSION_([0-9_]+)", profile_header
     )
-    if target and target.group(1) == "6_2":
+    if target and target.group(1) in ("6_2", "6_3"):
         required_calls = (
             "sdc_support_extended_feature_set_central();",
             "sdc_support_extended_feature_set_peripheral();",
@@ -125,7 +141,7 @@ def validate_source_contracts(root):
         missing = [call for call in required_calls if call not in resource_source]
         if missing:
             raise SystemExit(
-                "Core 6.2 profile is missing SDC support calls:\n  "
+                "Core 6.2+ profile is missing SDC support calls:\n  "
                 + "\n  ".join(missing)
             )
         for macro in (
@@ -133,8 +149,8 @@ def validate_source_contracts(root):
             "HCI_SDC_MEM_SHORTER_CONNECTION_INTERVALS",
         ):
             if macro not in resource_header:
-                raise SystemExit("Core 6.2 resource term %s is missing" % macro)
-        print("[ok] Core 6.2 profile has Extended Features, FSU and SCI resources")
+                raise SystemExit("Core 6.2+ resource term %s is missing" % macro)
+        print("[ok] Core 6.2+ profile has Extended Features, FSU and SCI resources")
 
     stop_at = app_source.find("void HciAppStop(")
     if stop_at < 0:
@@ -198,7 +214,8 @@ def opcode_values(nrfxlib, root):
 
 
 def dispatch_names(path, declaration, name_pattern):
-    text = read_text(path)
+    # The tables are read the way the nRF52840 build compiles them.
+    text = select_pinned_sdc(read_text(path))
     start = text.find(declaration)
     if start < 0:
         raise SystemExit("dispatch table not found in %s" % path)
@@ -214,7 +231,7 @@ def firmware_tables(root, values):
     vendor_names = dispatch_names(
         vendor_path,
         "static const HciCmdEntry_t s_HciSdcCommands[] = {",
-        r"(?:HCI_SDC_ENTRY_\w*\s*\(\s*|\{\s*)"
+        r"(?:HCI_SDC_(?:ENTRY|ROW)_\w*\s*\(\s*|\{\s*)"
         r"(SDC_HCI_OPCODE_CMD_[A-Z0-9_]+|HCI_COUNTERS_OPCODE)",
     )
 
@@ -310,7 +327,7 @@ def main(argv):
     elif os.environ.get("NRFXLIB_DIR"):
         nrfxlib = os.environ["NRFXLIB_DIR"]
     else:
-        guess = os.path.join(root, "..", "external", "sdk-nrfxlib")
+        guess = os.path.join(root, "..", "external", "sdk-nrfxlib_3.4")
         if os.path.isdir(guess):
             nrfxlib = guess
 
@@ -356,7 +373,7 @@ def main(argv):
               % (len(undriven) + len(orphaned)))
         return 1
 
-    resource_source = read_text(os.path.join(root, "src", "hci_sdc_resources.cpp"))
+    resource_source = resource_sources(root)
     if "sdc_support_sca_" in resource_source and "sdc_support_cis_" in resource_source:
         if 0x206D not in firmware:
             print("[!!] 0x206D LE Request Peer SCA required by active SCA+CIS profile, not exposed")

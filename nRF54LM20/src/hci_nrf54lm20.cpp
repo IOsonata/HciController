@@ -279,13 +279,24 @@ static bool HciMpslInit(HciNrf54lm20_t *pTarget)
         HciTrace("nRF54L: MPSL requires 128 MHz core clock\r\n");
         return false;
     }
-	/* Keep the high-resolution counter active while the CPU services MPSL.
-	 * SYSCOUNTEREN alone permits it to sleep even with the CPU awake.
-	 * AUTOEN still permits GRTC sleep when the CPU sleeps.
+	/*
+	 * Keep the SYSCOUNTER active while the CPU services MPSL. Match the
+	 * GRTC wake and timeout setup in IOsonata's nrf_mpsl.cpp: a timeout
+	 * no greater than WAKETIME can miss MPSL compare events.
 	 */
+	uint32_t grtcWakeTime = NRF_GRTC->WAKETIME;
+	if (grtcWakeTime < 4U)
+	{
+		grtcWakeTime = 4U;
+	}
+	if (NRF_GRTC->TIMEOUT <= grtcWakeTime)
+	{
+		NRF_GRTC->TIMEOUT = grtcWakeTime + 1U;
+	}
+	NRF_GRTC->WAKETIME = grtcWakeTime;
 	NRF_GRTC->MODE |= GRTC_MODE_SYSCOUNTEREN_Msk |
 		(GRTC_MODE_AUTOEN_CpuActive << GRTC_MODE_AUTOEN_Pos);
-    NRF_GRTC->TASKS_START = 1U;
+	NRF_GRTC->TASKS_START = 1U;
 
     mpsl_clock_lfclk_cfg_t lfclk = {};
     const OscDesc_t *lfosc = GetLowFreqOscDesc();

@@ -44,9 +44,9 @@ extern "C" {
  * Defaults may be overridden by a target memory profile; the pool follows.
  * The costs on an nRF52840 with a 251 octet payload and ten packets each way,
  * from the
- * current sdk-nrfxlib:
+ * pinned sdk-nrfxlib 3.4:
  *
- *   peripheral link  6119 octets      central link  6039 octets
+ *   peripheral link  6167 octets      central link  6047 octets
  *   advertising set   961 octets      scan buffers  1688 for four
  *   accept list        68 for eight   channel survey  40
  *   power control     2227 for eighteen links
@@ -55,9 +55,9 @@ extern "C" {
  *   frame space update 1236 for eighteen links
  *   shorter intervals  948 for eighteen links
  *   parallel scan and initiate  384
- *   periodic adv set  753 each  periodic sync 1786 each with responses
+ *   periodic adv set  753 each  periodic sync 1798 each with responses
  *   periodic adv list   8 each  sync transfer 2515 for eighteen links
- *   periodic set with responses 1739 each
+ *   periodic set with responses 2021 each
  *
  * The product profile needs up to sixteen simultaneous peripheral-role links
  * and two simultaneous central-role links. That is eighteen connection
@@ -115,7 +115,7 @@ extern "C" {
  * address in the host. The controller defaults that list to zero entries, so
  * a host reading the size would otherwise be told it does not work.
  *
- * The syncs are the expensive part, 1786 each with responses enabled, and the
+ * The syncs are the expensive part, 1798 each with responses enabled, and the
  * first numbers to bring down if the pool has to shrink.
  */
 #ifndef HCI_SDC_PERIODIC_ADV_COUNT
@@ -292,6 +292,8 @@ static_assert(HCI_SDC_ISO_RX_SDU_SIZE <= HCI_SDC_ISO_SDU_LIMIT,
  *   hci_sdc_feat_past.cpp       periodic advertising sync transfer
  *   hci_sdc_feat_pawr.cpp       periodic advertising with responses, which
  *                               needs the sync transfer above
+ *   hci_sdc_feat_cs.cpp         Channel Sounding, nRF54L only. Its pool term
+ *                               follows HCI_SDC_CS_COUNT, 0 by default
  *
  * HciSdcResourcesApply() calls the hooks below. The defaults here are weak and
  * report the feature absent. A feature that is not linked costs no flash.
@@ -302,6 +304,8 @@ bool HciSdcFeatExtConfig(void);
 bool HciSdcFeatPastSupport(void);
 bool HciSdcFeatPawrSupport(bool bPast);
 bool HciSdcFeatPawrConfig(void);
+bool HciSdcFeatCsSupport(void);
+bool HciSdcFeatCsConfig(void);
 
 /* sdc_cfg_set with the failure trace and the running requirement. For the
  * feature files. */
@@ -330,6 +334,31 @@ bool HciSdcCfgSet(uint8_t Type, const sdc_cfg_t *pCfg);
                                          HCI_SDC_CENTRAL_COUNT)
 #else
 #define HCI_SDC_MEM_SHORTER_CONNECTION_INTERVALS 0U
+#endif
+
+/*
+ * Channel Sounding. sdk-nrfxlib has it for the nRF54L family only, so the
+ * count is 0 unless the project sets it and the term below is then nothing.
+ * A project that wants it sets HCI_SDC_CS_COUNT and links hci_sdc_feat_cs.cpp.
+ *
+ * HCI_SDC_CS_COUNT is the number of links that can run a CS procedure at the
+ * same time. One antenna, so one antenna path. Step mode 3 is included.
+ */
+#ifndef HCI_SDC_CS_COUNT
+#define HCI_SDC_CS_COUNT                0U
+#endif
+#define HCI_SDC_CS_MAX_ANTENNA_PATHS    1U
+#define HCI_SDC_CS_NUM_ANTENNAS         1U
+#define HCI_SDC_CS_STEP_MODE3           1U
+
+#if HCI_SDC_CS_COUNT > 0U
+#define HCI_SDC_MEM_CS                                                   \
+    (SDC_MEM_CS(HCI_SDC_CS_COUNT, HCI_SDC_CS_MAX_ANTENNA_PATHS,          \
+                HCI_SDC_CS_STEP_MODE3) +                                 \
+     SDC_MEM_CS_SETUP_PHASE_LINKS(HCI_SDC_PERIPHERAL_COUNT +             \
+                                  HCI_SDC_CENTRAL_COUNT))
+#else
+#define HCI_SDC_MEM_CS 0U
 #endif
 
 #define HCI_SDC_MEM_REQUIRED                                         \
@@ -366,7 +395,8 @@ bool HciSdcCfgSet(uint8_t Type, const sdc_cfg_t *pCfg);
      SDC_MEM_SYNC_TRANSFER(HCI_SDC_PERIPHERAL_COUNT +                    \
                            HCI_SDC_CENTRAL_COUNT) +                      \
      HCI_SDC_MEM_PERIODIC_ADV_RSP +                                      \
-     HCI_SDC_MEM_ISO)
+     HCI_SDC_MEM_ISO +                                                   \
+     HCI_SDC_MEM_CS)
 
 /*
  * sdc.h says the memory requirement defines "may change between minor

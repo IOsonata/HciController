@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.2.0 (2026-11-19)
+
+HciController 1.2 moves the controller to Bluetooth Core 6.3 and adds
+Channel Sounding on nRF54LM20. `FIRMWARE_VERSION` and USB `bcdDevice` are
+0x0120.
+
+### Bluetooth Core 6.3
+
+- nRF52840 release profile target moved from Core 6.2 to Core 6.3
+  (`HCI_CORE_VERSION_6_3`, 0x11), matching the LL version of the current
+  sdk-nrfxlib SoftDevice Controller. Requires an sdk-nrfxlib whose SDC
+  reports 0x11; an older SDC still reports its own lower version.
+- No HCI command or event changes on nRF52840 and nRF5340: the Core 6.3
+  features are Channel Sounding only, which sdk-nrfxlib does not have for
+  those parts.
+- Release smoke test expects HCI and LMP version 0x11.
+- Hardware validation, November 19, 2026, UDG-nRF52840 pair (A native USB,
+  B serial H:4): smoke test 18 PASS, 0 FAIL; release run 77 PASS, 0 FAIL,
+  0 N/A, 0 INCOMPLETE, including PAwR in both directions, CIS, BIS and the
+  ACL/ISO stress phase.
+
+### Channel Sounding on nRF54LM20
+
+- New link-time feature file `src/hci_sdc_feat_cs.cpp`: initiator and
+  reflector roles on central and peripheral links, step mode 3 and the CS
+  test command, one antenna. Routes the 18 LE CS commands (0x2089 to 0x2096,
+  0x20A5 to 0x20A8), including the Core 6.3 Inline PCT Transfer settings
+  carried by LE CS Create Config.
+- `HCI_SDC_CS_COUNT` sizes the pool term and defaults to 0. The nRF54LM20
+  project sets it to 1 and links the file; nRF52840 and nRF5340 are
+  unchanged and their pool is the same size as before.
+- `HciCmdDispatch_t` takes an optional second table (`pExtEntries`), so rows
+  that call library code only some targets have stay out of the main table.
+  The pass-through row macros moved to `include/hci_sdc_row.h`.
+- Not routed: the Nordic vendor command CS Params Set (0xFD22).
+- Builds for nRF54LM20. On the board, LE feature bit 46 is set and LE CS
+  Read Local Supported Capabilities returns both roles, mode 3 and Inline
+  PCT Transfer in the reflector. No CS procedure between two controllers
+  has been run yet.
+
 ## 1.1.0 (2026-11-07)
 
 HciController 1.1 expands the common controller across nRF52840,

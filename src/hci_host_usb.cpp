@@ -149,9 +149,9 @@ static struct
 /* Receive the neighbour's diagnostic UART output on the board-selected
  * bridge UART. Never pass these bytes through HCI H:4.
  */
-static int HciBridgeUartEvent(UARTDev_t * const, UART_EVT evt, uint8_t *, int len)
+static int HciBridgeUartEvent(DevIntrf_t * const, DEVINTRF_EVT evt, uint8_t *, int len)
 {
-    if (evt == UART_EVT_RXDATA || evt == UART_EVT_RXTIMEOUT)
+    if (evt == DEVINTRF_EVT_RX_DATA || evt == DEVINTRF_EVT_RX_TIMEOUT)
     {
         HciAppWake();
     }
@@ -185,7 +185,7 @@ static bool HciBridgeUartStart(void)
     cfg.FlowControl = UART_FLWCTRL_NONE;
     cfg.bIntMode = true;
     cfg.IntPrio = HCI_UART_IRQ_PRIORITY;
-    cfg.EvtCallback = HciBridgeUartEvent;
+    cfg.EvtCB = HciBridgeUartEvent;
     cfg.bFifoBlocking = false;
     cfg.bDMAMode = true;
     cfg.Duplex = UART_DUPLEX_FULL;
