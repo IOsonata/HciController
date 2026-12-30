@@ -106,16 +106,28 @@ Board selection and build configuration are separate. The board selects the pin
 map and legal HCI transports. The build configuration selects optimization and
 flash/linker layout.
 
-## nRF54LM20A DK (validated native USB HCI)
+## nRF5340 network core
+
+Open `HciController/nRF5340_Net/ioc` in IOcomposer. The default board is
+Nordic Thingy:91 X (`THINGY91X_NRF5340`). HCI uses IPC only. For a mode
+button and UART H:4, set `BOARD=NRF5340_AUDIO_DK_NET` or
+`BOARD=NRF5340_DK_NET`. See the [network core guide](nRF5340_Net/README.md)
+for application core setup.
+
+## nRF54LM20A
 
 Open `HciController/nRF54LM20/ioc` in IOcomposer and use the
 matching IOsonata nRF54LM20A library built with SDC support.
 HciController uses SDC exclusively and provides only `Debug` and
 `Release` configurations; neither configuration name takes an `_SDC`
 suffix. A separate SoftDevice build is not supported.
-For the **Nordic DK**, explicitly set
-`BOARD=NORDIC_DK_NRF54LM20`; otherwise the nRF54LM20 board header
-defaults to `UDG_NRF54LM20`. Keep `NRF54LM20A_XXAA`,
+
+Both configurations default to WildThing51 (`WILDTHING51_NRF54LM20`).
+HCI uses UART H:4 at 1 Mbaud without flow control. For the native USB tests
+below, set `BOARD=NORDIC_DK_NRF54LM20` for the Nordic DK. For the UDG
+dongle, set `BOARD=UDG_NRF54LM20`.
+
+Keep `NRF54LM20A_XXAA`,
 `NRF_APPLICATION`, and `NRFXLIB_SDC` defined in both the C and
 C++ compiler options. The project uses
 `gcc_nrf54lm20a_xxaa.ld`. Additional MBR/DFU configurations

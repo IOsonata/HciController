@@ -40,9 +40,20 @@ See also:
 
 ## Host modes and persistent selection
 
-Transport selection is runtime on boards that provide a mode button. Build-time
-settings choose the default used when there is no valid stored mode; after that,
-the selected mode is stored in NVM and survives reset and power cycle.
+The default board determines how the host connects when you build without a
+`BOARD` override.
+
+| Project | Default board | HCI transport |
+| --- | --- | --- |
+| nRF52840 | `UDG_NRF52840` | Native USB HCI or USB H:4 |
+| [nRF54LM20A](nRF54LM20/README.md) | `WILDTHING51_NRF54LM20` | UART H:4 at 1 Mbaud to the nRF9151 |
+| [nRF5340 network core](nRF5340_Net/README.md) | `THINGY91X_NRF5340` | IPC only, with the application core |
+
+### nRF52840 transport selection
+
+On nRF52840 boards with a mode button, the selected mode is stored in NVM
+and survives reset and power loss. Build settings select the initial mode
+when there is no valid stored mode.
 
 | Board | HCI modes | Mode-button sequence |
 | --- | --- | --- |

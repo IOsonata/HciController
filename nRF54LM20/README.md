@@ -14,9 +14,12 @@ Open `nRF54LM20/ioc/.project` in IOcomposer and build the `Debug` or
 hard-float multirole SDC/MPSL archives.
 
 The build uses `NRF54LM20A_XXAA`, `NRF_APPLICATION`, and
-`NRFXLIB_SDC`. No separate SoftDevice firmware is linked. Board selection
-is independent of the Debug/Release configuration; the default board is
-`UDG_NRF54LM20`. Specify `BOARD=NORDIC_DK_NRF54LM20` for the Nordic DK.
+`NRFXLIB_SDC`. No separate SoftDevice firmware is linked. Both configurations
+default to `WILDTHING51_NRF54LM20`. HCI runs over UART H:4 at 1 Mbaud.
+USB CDC provides diagnostics and a separate UART bridge.
+
+Set `BOARD=UDG_NRF54LM20` for the dongle or `BOARD=NORDIC_DK_NRF54LM20`
+for the Nordic DK.
 
 ## Channel Sounding
 
@@ -46,9 +49,9 @@ policy through `BOARD` in `nRF54LM20/src/board.h`.
 
 | BOARD | HCI | Additional USB function | UART hardware |
 | --- | --- | --- | --- |
-| `UDG_NRF54LM20` (default, 200) | USB H:4 or native USB HCI | HciController diagnostic CDC | None |
+| `UDG_NRF54LM20` (200) | USB H:4 or native USB HCI | HciController diagnostic CDC | None |
 | `NORDIC_DK_NRF54LM20` (201) | USB by default, UART optional | HciController diagnostic CDC | DK UARTE20 when UART selected |
-| `WILDTHING51_NRF54LM20` (101) | nRF91 H:4 at 1 Mbaud without RTS/CTS | Dedicated nRF91 115200 baud UART bridge CDC plus controller diagnostic CDC | Two *different* UART instances |
+| `WILDTHING51_NRF54LM20` (default, 101) | nRF91 H:4 at 1 Mbaud without RTS/CTS | Dedicated nRF91 115200 baud UART bridge CDC plus controller diagnostic CDC | Two *different* UART instances |
 
 **WildThing51 shared BLE footprint:** the supplied schematic (BLE sheet,
 page 3) labels the module `BLYST840/LM20`. The four shared BTLTE nets
